@@ -94,6 +94,7 @@ import { Route as ToolsAffiliateToVideoRouteImport } from './routes/tools.affili
 import { Route as ToolsThumbnailCreatorRouteImport } from './routes/tools.thumbnail-creator'
 import { Route as ToolsVideoClipperRouteImport } from './routes/tools.video-clipper'
 import { Route as ApiPublicContactRouteImport } from './routes/api/public/contact'
+import { Route as ApiPublicFalWebhookRouteImport } from './routes/api/public/fal-webhook'
 import { Route as ApiPublicWorkerRouteImport } from './routes/api/public/worker'
 import { Route as ProjectsIdIndexRouteImport } from './routes/projects.$id.index'
 import { Route as ProjectsIdScenesRouteImport } from './routes/projects.$id.scenes'
@@ -527,6 +528,11 @@ const ApiPublicContactRoute = ApiPublicContactRouteImport.update({
   path: '/api/public/contact',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicFalWebhookRoute = ApiPublicFalWebhookRouteImport.update({
+  id: '/api/public/fal-webhook',
+  path: '/api/public/fal-webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicWorkerRoute = ApiPublicWorkerRouteImport.update({
   id: '/api/public/worker',
   path: '/api/public/worker',
@@ -649,6 +655,7 @@ export interface FileRoutesByFullPath {
   '/settings/': typeof SettingsIndexRoute
   '/subscription/': typeof SubscriptionIndexRoute
   '/api/public/contact': typeof ApiPublicContactRoute
+  '/api/public/fal-webhook': typeof ApiPublicFalWebhookRoute
   '/api/public/worker': typeof ApiPublicWorkerRoute
   '/projects/$id/scenes': typeof ProjectsIdScenesRoute
   '/settings/security/2fa': typeof SettingsSecurity2faRoute
@@ -743,6 +750,7 @@ export interface FileRoutesByTo {
   '/settings': typeof SettingsIndexRoute
   '/subscription': typeof SubscriptionIndexRoute
   '/api/public/contact': typeof ApiPublicContactRoute
+  '/api/public/fal-webhook': typeof ApiPublicFalWebhookRoute
   '/api/public/worker': typeof ApiPublicWorkerRoute
   '/projects/$id/scenes': typeof ProjectsIdScenesRoute
   '/settings/security/2fa': typeof SettingsSecurity2faRoute
@@ -838,6 +846,7 @@ export interface FileRoutesById {
   '/settings/': typeof SettingsIndexRoute
   '/subscription/': typeof SubscriptionIndexRoute
   '/api/public/contact': typeof ApiPublicContactRoute
+  '/api/public/fal-webhook': typeof ApiPublicFalWebhookRoute
   '/api/public/worker': typeof ApiPublicWorkerRoute
   '/projects/$id/scenes': typeof ProjectsIdScenesRoute
   '/settings/security/2fa': typeof SettingsSecurity2faRoute
@@ -934,6 +943,7 @@ export interface FileRouteTypes {
     | '/settings/'
     | '/subscription/'
     | '/api/public/contact'
+    | '/api/public/fal-webhook'
     | '/api/public/worker'
     | '/projects/$id/scenes'
     | '/settings/security/2fa'
@@ -1028,6 +1038,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/subscription'
     | '/api/public/contact'
+    | '/api/public/fal-webhook'
     | '/api/public/worker'
     | '/projects/$id/scenes'
     | '/settings/security/2fa'
@@ -1122,6 +1133,7 @@ export interface FileRouteTypes {
     | '/settings/'
     | '/subscription/'
     | '/api/public/contact'
+    | '/api/public/fal-webhook'
     | '/api/public/worker'
     | '/projects/$id/scenes'
     | '/settings/security/2fa'
@@ -1217,6 +1229,7 @@ export interface RootRouteChildren {
   SettingsIndexRoute: typeof SettingsIndexRoute
   SubscriptionIndexRoute: typeof SubscriptionIndexRoute
   ApiPublicContactRoute: typeof ApiPublicContactRoute
+  ApiPublicFalWebhookRoute: typeof ApiPublicFalWebhookRoute
   ApiPublicWorkerRoute: typeof ApiPublicWorkerRoute
   ProjectsIdScenesRoute: typeof ProjectsIdScenesRoute
   SettingsSecurity2faRoute: typeof SettingsSecurity2faRoute
@@ -1823,6 +1836,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicContactRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/fal-webhook': {
+      id: '/api/public/fal-webhook'
+      path: '/api/public/fal-webhook'
+      fullPath: '/api/public/fal-webhook'
+      preLoaderRoute: typeof ApiPublicFalWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/worker': {
       id: '/api/public/worker'
       path: '/api/public/worker'
@@ -1961,6 +1981,7 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsIndexRoute: SettingsIndexRoute,
   SubscriptionIndexRoute: SubscriptionIndexRoute,
   ApiPublicContactRoute: ApiPublicContactRoute,
+  ApiPublicFalWebhookRoute: ApiPublicFalWebhookRoute,
   ApiPublicWorkerRoute: ApiPublicWorkerRoute,
   ProjectsIdScenesRoute: ProjectsIdScenesRoute,
   SettingsSecurity2faRoute: SettingsSecurity2faRoute,

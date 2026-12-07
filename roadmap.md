@@ -6,6 +6,6 @@
 - [x] Removed "Continue to Create Video" links
 - [x] Voice-note (speech-to-text) on prompt fields
 
-- [ ] Connect laptop worker (models) + test a real video render
+- [ ] Connect fal.ai Kokoro and speech-driven avatars, save cloud results, and test real generation
 - [ ] Payments (deferred)
 - [ ] Restore Pro/Business locks after testing (FEATURES_UNLOCKED)
