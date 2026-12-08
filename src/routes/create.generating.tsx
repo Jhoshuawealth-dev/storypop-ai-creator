@@ -30,7 +30,7 @@ type JobState = {
 
 function Generating() {
   const navigate = useNavigate();
-  const { draft } = useApp();
+  const { draft, characters } = useApp();
   const enqueue = useServerFn(enqueueGeneration);
   const fetchJob = useServerFn(getGenerationJob);
   const [jobId, setJobId] = useState<string | null>(null);
@@ -56,6 +56,7 @@ function Generating() {
             script: draft.script,
             scenes: draft.scenes as unknown as Record<string, unknown>[],
             voiceId: draft.voiceId,
+            characterImage: characters.find((c) => c.id === draft.characterId)?.image ?? "",
             styleId: draft.styleId,
             ratio: draft.ratio,
             duration: draft.duration,
@@ -68,7 +69,7 @@ function Generating() {
         setError(e instanceof Error ? e.message : "Could not start generation.");
       }
     })();
-  }, [draft, enqueue]);
+  }, [draft, characters, enqueue]);
 
   // Poll job status.
   useEffect(() => {
@@ -152,8 +153,8 @@ function Generating() {
         <p className="mt-2 text-sm text-primary-light">
           {queued
             ? job?.queuePosition
-              ? `Position ${job.queuePosition} — it starts as soon as the render machine is free.`
-              : "Sending your video to the render machine..."
+              ? `Position ${job.queuePosition} — it starts shortly.`
+              : "Sending your video to the cloud..."
             : job?.stage || "Rendering"}
         </p>
         <p className="mt-7 font-display text-5xl font-extrabold tabular-nums">{Math.round(progress)}%</p>

@@ -6,6 +6,7 @@
 - [x] Removed "Continue to Create Video" links
 - [x] Voice-note (speech-to-text) on prompt fields
 
-- [ ] Connect fal.ai Kokoro and speech-driven avatars, save cloud results, and test real generation
+- [x] Connect fal.ai Kokoro voices and speech-driven talking characters
+- [ ] Test a real render once the fal.ai account has balance (currently locked: balance exhausted)
 - [ ] Payments (deferred)
 - [ ] Restore Pro/Business locks after testing (FEATURES_UNLOCKED)

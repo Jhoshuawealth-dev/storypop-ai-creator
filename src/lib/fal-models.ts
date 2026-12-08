@@ -22,7 +22,7 @@ export function kokoroVoice(id: string): string {
   return kokoroVoices.some((v) => v.id === voice) ? voice : 'af_heart';
 }
 
-export function spokenScript(script: { hook?: string; body?: string; cta?: string }): string {
+export function spokenScript(script: { hook?: string | undefined; body?: string | undefined; cta?: string | undefined }): string {
   return [script.hook, script.body, script.cta].filter((part) => part?.trim()).join('\n\n').trim();
 }
 

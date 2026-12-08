@@ -8,7 +8,9 @@ export function VideoPreviewPlayer({
   durationSeconds = 30,
   className,
   autoPlay = false,
+  src,
 }: {
+  src?: string | null;
   poster?: string;
   durationSeconds?: number;
   className?: string;
@@ -35,6 +37,14 @@ export function VideoPreviewPlayer({
       if (timer.current) clearInterval(timer.current);
     };
   }, [playing, durationSeconds]);
+
+  if (src) {
+    return (
+      <div className={cn("relative overflow-hidden rounded-3xl bg-primary-deep shadow-card", className)}>
+        <video src={src} poster={poster} controls playsInline preload="metadata" className="h-full w-full object-contain" />
+      </div>
+    );
+  }
 
   const progress = durationSeconds ? elapsed / durationSeconds : 0;
 

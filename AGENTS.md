@@ -9,7 +9,7 @@
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
 
-- Video generation runs on an external worker (worker/storypop_worker.py) that polls /api/public/worker with a bearer STORYPOP_WORKER_TOKEN; the app only enqueues generation_jobs, so models can live on any machine without inbound networking.
+- Video generation uses fal.ai server-side (FAL_KEY): Kokoro voice, then HeyGen Avatar 6 speech-driven lip-sync; LivePortrait is not used because it needs a driving video. Signed webhooks plus owner-checked polling advance jobs idempotently. The laptop worker remains only for clipper jobs.
 - AI image generation runs only in server functions via @lovable.dev/ai-gateway (keys stay server-side); thumbnails are composed client-side on canvas so PNG/JPG export needs no server.
 - Plan locks are gated by FEATURES_UNLOCKED in src/lib/catalog.ts; flip it to false to restore Pro/Business restrictions in one place.
 

@@ -22,7 +22,7 @@ function VideoResult() {
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const thumb = projects.find((p) => p.id === savedId.current)?.thumb;
 
-  // Pick up the real video + auto thumbnail from the worker, if any.
+  // Pick up the real cloud video and its initial cover.
   useEffect(() => {
     setVideoUrl(sessionStorage.getItem("storypop:last-video"));
     const remote = sessionStorage.getItem("storypop:last-thumb");
@@ -60,6 +60,7 @@ function VideoResult() {
       </div>
 
       <VideoPreviewPlayer
+        src={videoUrl}
         {...(thumb ? { poster: thumb } : {})}
         durationSeconds={draft.duration}
         className="mt-4 aspect-[9/16] w-full"

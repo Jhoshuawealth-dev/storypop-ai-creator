@@ -1,12 +1,15 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { toast } from "sonner";
 import { Check, Pause, Play } from "lucide-react";
 import { FlowShell } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
 import { ProgressBar } from "@/components/ui/progress-ring";
 import { pageHead } from "@/lib/seo";
 import { useApp } from "@/lib/store";
-import { voices } from "@/lib/catalog";
+import { kokoroVoice, kokoroVoices } from "@/lib/fal-models";
+import { getVoicePreview, startVoicePreview } from "@/lib/voice.functions";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/create/voice")({
@@ -20,13 +23,42 @@ function ChooseVoice() {
   const [gender, setGender] = useState<"Male" | "Female">("Male");
   const [playing, setPlaying] = useState<string | null>(null);
 
-  const list = voices.filter((v) => v.gender === gender);
+  const [loadingVoice, setLoadingVoice] = useState<string | null>(null);
+  const audio = useRef<HTMLAudioElement | null>(null);
+  const startPreview = useServerFn(startVoicePreview);
+  const readPreview = useServerFn(getVoicePreview);
+  const list = kokoroVoices.filter((v) => v.gender === gender);
+  const selectedVoice = draft.voiceId ? kokoroVoice(draft.voiceId) : "";
+
+  const preview = async (id: string) => {
+    audio.current?.pause();
+    if (playing === id) return setPlaying(null);
+    setLoadingVoice(id);
+    try {
+      const { requestId } = await startPreview({ data: { voiceId: id } });
+      let url: string | null = null;
+      for (let i = 0; i < 20 && !url; i++) {
+        await new Promise((r) => setTimeout(r, i === 0 ? 700 : 1200));
+        url = (await readPreview({ data: { requestId } })).audioUrl;
+      }
+      if (!url) throw new Error("The preview is taking too long. Please try again.");
+      const player = new Audio(url);
+      audio.current = player;
+      player.onended = () => setPlaying(null);
+      await player.play();
+      setPlaying(id);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Could not play this voice.");
+    } finally {
+      setLoadingVoice(null);
+    }
+  };
 
   return (
     <FlowShell title="Choose Voice" backTo="/create/character">
       <ProgressBar value={5.5 / 7} className="mt-4" />
       <h1 className="mt-5 font-display text-2xl font-extrabold tracking-tight text-foreground">Choose a voice</h1>
-      <p className="mt-1.5 text-[15px] text-muted-foreground">Tap play to preview how each voice sounds.</p>
+      <p className="mt-1.5 text-[15px] text-muted-foreground">Tap play to hear a real AI voice sample.</p>
 
       <div className="mt-5 grid grid-cols-2 gap-1 rounded-full bg-muted p-1">
         {(["Male", "Female"] as const).map((g) => (
@@ -45,7 +77,7 @@ function ChooseVoice() {
 
       <div className="mt-4 space-y-3">
         {list.map((v) => {
-          const selected = draft.voiceId === v.id;
+          const selected = selectedVoice === v.id;
           const isPlaying = playing === v.id;
           return (
             <div
@@ -56,11 +88,12 @@ function ChooseVoice() {
               )}
             >
               <button
-                onClick={() => setPlaying(isPlaying ? null : v.id)}
+                onClick={() => void preview(v.id)}
+                disabled={loadingVoice !== null && loadingVoice !== v.id}
                 aria-label={`Preview ${v.name}'s voice`}
                 className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary transition-colors hover:bg-accent"
               >
-                {isPlaying ? <Pause className="h-5 w-5" fill="currentColor" /> : <Play className="ml-0.5 h-5 w-5" fill="currentColor" />}
+                {loadingVoice === v.id ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent" /> : isPlaying ? <Pause className="h-5 w-5" fill="currentColor" /> : <Play className="ml-0.5 h-5 w-5" fill="currentColor" />}
               </button>
               <button onClick={() => updateDraft({ voiceId: v.id })} className="min-w-0 flex-1 text-left">
                 <p className="font-bold text-foreground">
