@@ -33,20 +33,14 @@ const clipSchema = z.object({
   captions: z.boolean().default(true),
 });
 
-/** Queues a clipping job for the local worker (PySceneDetect + Whisper + Qwen + FFmpeg). */
+/** Starts a fully cloud clipping job: fal.ai Whisper transcript -> AI moment picking -> fal.ai trims. */
 export const enqueueClipJob = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => clipSchema.parse(input))
   .handler(async ({ data, context }) => {
     if (!data.sourcePath.startsWith(`${context.userId}/sources/`)) throw new Error("Invalid source");
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: job, error } = await supabaseAdmin
-      .from("generation_jobs")
-      .insert({ user_id: context.userId, kind: "clip", input: data as never })
-      .select("id")
-      .single();
-    if (error) throw new Error(error.message);
-    return { jobId: job.id };
+    const { startCloudClipJob } = await import("./clip-cloud.server");
+    return { jobId: await startCloudClipJob(context.userId, data) };
   });
 
 /** Status of a clip job plus short-lived links to each finished clip. */
@@ -54,6 +48,11 @@ export const getClipJob = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => z.object({ jobId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
+    const { data: owned } = await context.supabase.from("generation_jobs").select("id,status").eq("id", data.jobId).maybeSingle();
+    if (owned?.status === "processing") {
+      const { advanceCloudClipJob } = await import("./clip-cloud.server");
+      await advanceCloudClipJob(owned.id);
+    }
     const { data: job, error } = await context.supabase
       .from("generation_jobs")
       .select("id,status,progress,stage,error,input,created_at")

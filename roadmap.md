@@ -1,6 +1,8 @@
 # Roadmap
 - [ ] Verify and repair account-isolated cross-device library sync
-- [ ] Enable supported per-user social publishing and analytics (requires provider client configuration)
+- [x] Cloud video clipper (no laptop needed)
+- [ ] Test the cloud clipper once fal.ai has balance
+- [ ] Social auto-posting and live analytics — waiting on the owner's TikTok / Google (YouTube) / Meta developer apps
 - [x] Publishing defaults popup before Create Video
 - [x] Analyze format button under the URL/transcript field
 - [x] Removed "Continue to Create Video" links
