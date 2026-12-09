@@ -75,7 +75,9 @@ export const enqueueGeneration = createServerFn({ method: "POST" })
       if (upErr) throw new Error("Could not save the character photo.");
       const { getRequest } = await import("@tanstack/react-start/server");
       const origin = new URL(getRequest().url).origin;
-      const webhookUrl = origin.startsWith("https://") ? `${origin}/api/public/fal-webhook` : undefined;
+      // Only trusted app origins may receive provider callbacks; otherwise status polling advances the job.
+      const trusted = /^https:\/\/((www\.)?storypop\.cc|storypop-ai\.lovable\.app|id-preview--3b29c3c4-a39b-4d59-b827-90a0b2463348\.lovable\.app)$/;
+      const webhookUrl = trusted.test(origin) ? `${origin}/api/public/fal-webhook` : undefined;
       const request = await submitFal(FAL_MODELS.voice, { prompt: speech, voice: kokoroVoice(data.voiceId), speed: 1 }, webhookUrl);
       const { error: uErr } = await supabaseAdmin.from("generation_jobs").update({
         worker_id: `fal:voice:${request.request_id}`,

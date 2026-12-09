@@ -44,9 +44,41 @@ function isSafePublicUrl(raw: string): boolean {
   return true;
 }
 
+function isPrivateIp(ip: string): boolean {
+  if (ip.includes(":")) {
+    const v = ip.toLowerCase();
+    return v === "::1" || v === "::" || /^(fc|fd|fe8|fe9|fea|feb)/.test(v) || v.startsWith("::ffff:");
+  }
+  const p = ip.split(".").map(Number);
+  if (p.length !== 4 || p.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) return true;
+  const [a, b] = p as [number, number, number, number];
+  return a === 0 || a === 10 || a === 127 || a >= 224 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127);
+}
+
+/** Resolves the host and refuses names that point at private or internal addresses. */
+async function resolvesPublic(host: string): Promise<boolean> {
+  try {
+    let found = 0;
+    for (const type of ["A", "AAAA"]) {
+      const res = await fetch(`https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(host)}&type=${type}`, { headers: { accept: "application/dns-json" }, redirect: "manual", signal: AbortSignal.timeout(4000) });
+      if (!res.ok) return false;
+      const body = (await res.json()) as { Answer?: { type: number; data: string }[] };
+      for (const ans of body.Answer ?? []) {
+        if (ans.type !== 1 && ans.type !== 28) continue;
+        found++;
+        if (isPrivateIp(ans.data)) return false;
+      }
+    }
+    return found > 0;
+  } catch {
+    return false;
+  }
+}
+
 async function readPage(url: string) {
   try {
     if (!isSafePublicUrl(url)) return { title: "", desc: "", text: "" };
+    if (!(await resolvesPublic(new URL(url).hostname))) return { title: "", desc: "", text: "" };
     const res = await fetch(url, { headers: { "user-agent": "Mozilla/5.0 StorypopBot" }, redirect: "manual", signal: AbortSignal.timeout(8000) });
     if (!res.ok) return { title: "", desc: "", text: "" };
     const html = (await res.text()).slice(0, 200_000);

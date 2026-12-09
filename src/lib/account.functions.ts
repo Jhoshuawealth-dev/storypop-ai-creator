@@ -11,9 +11,27 @@ export const deleteMyAccount = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     // Remove stored files owned by this user.
+    // Walk nested folders (job videos, clips) so no file outlives the account.
     for (const bucket of ["avatars", "generated-videos", "character-references"]) {
-      const { data: files } = await supabaseAdmin.storage.from(bucket).list(userId, { limit: 1000 });
-      if (files?.length) await supabaseAdmin.storage.from(bucket).remove(files.map((f) => `${userId}/${f.name}`));
+      const store = supabaseAdmin.storage.from(bucket);
+      const paths: string[] = [];
+      const folders = [userId];
+      while (folders.length) {
+        const folder = folders.pop()!;
+        for (let offset = 0; ; offset += 1000) {
+          const { data: items, error } = await store.list(folder, { limit: 1000, offset });
+          if (error) throw new Error("Could not delete your files. Please try again.");
+          for (const item of items ?? []) {
+            const path = `${folder}/${item.name}`;
+            if (item.id) paths.push(path); else folders.push(path);
+          }
+          if (!items || items.length < 1000) break;
+        }
+      }
+      for (let i = 0; i < paths.length; i += 500) {
+        const { error } = await store.remove(paths.slice(i, i + 500));
+        if (error) throw new Error("Could not delete your files. Please try again.");
+      }
     }
 
     // Remove app rows (children first).
