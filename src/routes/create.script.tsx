@@ -1,3 +1,5 @@
+import { scenesFromScript, spokenSeconds, scriptText, wordsIn } from "@/lib/creation-rules";
+import { creationError } from "@/lib/creation-rules";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -18,12 +20,13 @@ export const Route = createFileRoute("/create/script")({
   component: ScriptScreen,
 });
 
-const refinements = ["Make Shorter", "Make Funnier", "Make More Persuasive", "Strengthen Hook"];
+const refinements = ["Make Longer", "Extend (+30s)", "Make Shorter", "Make Funnier", "Make More Persuasive", "Strengthen Hook"];
 
 function ScriptScreen() {
   const navigate = useNavigate();
   const { draft, updateDraft } = useApp();
   const [tab, setTab] = useState<"script" | "hook" | "cta">("script");
+  const [instruction, setInstruction] = useState("");
   const [regenerating, setRegenerating] = useState(false);
   const safeOn = draft.monetizationSafe !== false;
   const issues = checkScript(draft.script);
@@ -42,8 +45,8 @@ function ScriptScreen() {
       if (!r.ok) { toast.error(r.error); return; }
       updateDraft({ script: r.script });
       toast.success(label === "Regenerate" ? "New script written" : `Applied: ${label}`);
-    } catch {
-      toast.error("Please sign in to use AI refinements.");
+    } catch (error) {
+      toast.error(creationError(error, "Could not refine your script. Your script is unchanged; please try again."));
     } finally {
       setRegenerating(false);
     }
@@ -53,6 +56,8 @@ function ScriptScreen() {
     <FlowShell title="AI Script" backTo="/create/idea">
       <ProgressBar value={3 / 7} className="mt-4" />
 
+      <p className="mt-4 text-sm font-bold text-primary">{wordsIn(scriptText(draft.script))} words · ~{spokenSeconds(scriptText(draft.script))}s spoken</p>
+      <p className="mt-1 text-xs text-muted-foreground">Edit any line below. Speaking pace varies; aim for at least 30 seconds.</p>
       <div className="mt-5 grid grid-cols-3 gap-1 rounded-full bg-muted p-1">
         {(["script", "hook", "cta"] as const).map((t) => (
           <button
@@ -73,7 +78,7 @@ function ScriptScreen() {
           <section className="rounded-2xl bg-card p-4 shadow-card">
             <p className="text-xs font-extrabold uppercase tracking-widest text-primary">Hook</p>
             <TextArea
-              value={draft.script.hook}
+              aria-label="Script hook" value={draft.script.hook}
               onChange={(e) => updateDraft({ script: { ...draft.script, hook: e.target.value } })}
               className="mt-2 min-h-16 border-none bg-transparent px-0 text-[17px] font-bold leading-snug focus:ring-0"
             />
@@ -84,7 +89,7 @@ function ScriptScreen() {
           <section className="rounded-2xl bg-card p-4 shadow-card">
             <p className="text-xs font-extrabold uppercase tracking-widest text-primary">Main Script</p>
             <TextArea
-              value={draft.script.body}
+              aria-label="Main script" value={draft.script.body}
               onChange={(e) => updateDraft({ script: { ...draft.script, body: e.target.value } })}
               className="mt-2 min-h-40 border-none bg-transparent px-0 text-[15px] leading-relaxed focus:ring-0"
             />
@@ -95,7 +100,7 @@ function ScriptScreen() {
           <section className="rounded-2xl bg-card p-4 shadow-card">
             <p className="text-xs font-extrabold uppercase tracking-widest text-primary">Call to action</p>
             <TextArea
-              value={draft.script.cta}
+              aria-label="Script call to action" value={draft.script.cta}
               onChange={(e) => updateDraft({ script: { ...draft.script, cta: e.target.value } })}
               className="mt-2 min-h-16 border-none bg-transparent px-0 text-[15px] font-semibold leading-snug focus:ring-0"
             />
@@ -158,7 +163,9 @@ function ScriptScreen() {
         </button>
       </div>
 
-      <Button size="lg" fullWidth className="mt-7" onClick={() => navigate({ to: "/create/scenes" })}>
+      <TextArea aria-label="Script instructions" className="mt-4" maxLength={2000} value={instruction} onChange={e => setInstruction(e.target.value)} placeholder="Tell AI how to change or extend your script…" />
+      <Button className="mt-2" variant="outline" loading={regenerating} disabled={!instruction.trim()} onClick={() => refine(instruction)}>Apply instructions</Button>
+      <Button size="lg" fullWidth className="mt-7" disabled={!scriptText(draft.script).trim()} onClick={() => { updateDraft({ scenes: scenesFromScript(draft.script) }); navigate({ to: "/create/scenes" }); }}>
         Continue
       </Button>
     </FlowShell>

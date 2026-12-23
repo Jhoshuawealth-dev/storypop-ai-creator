@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { targetSeconds, wordsIn, scriptText } from "./creation-rules";
 import { MONETIZATION_SAFE_PROMPT } from "@/lib/monetization-safe";
 
 const scriptShape = z.object({ hook: z.string().max(2000), body: z.string().max(8000), cta: z.string().max(1000) });
@@ -16,7 +17,7 @@ const schema = z.object({
   template: z.string().max(200).default(""),
   productUrl: z.string().max(2000).default(""),
   monetizationSafe: z.boolean().default(true),
-  instruction: z.string().max(200).default(""),
+  instruction: z.string().max(2000).default(""),
   current: scriptShape.optional(),
 });
 
@@ -26,14 +27,15 @@ export type ScriptResult = { ok: true; script: { hook: string; body: string; cta
 export const writeScript = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => schema.parse(input))
-  .handler(async ({ data }): Promise<ScriptResult> => {
-    const { generateResponse, GatewayError } = await import("@lovable.dev/ai-gateway");
+  .handler(async ({ data, context }): Promise<ScriptResult> => {
+    const { creatorJson, brainContext, aiFailure } = await import('./creator-ai.server');
+    const seconds = targetSeconds(data.duration, data.instruction, data.current ? scriptText(data.current) : '');
     const brief = `Idea: ${data.idea || "none"}
 Topic: ${data.topic || "any"}
 Audience: ${data.audience || "general"}
 Tone: ${data.tone || "casual"}
 Platform: ${data.platform || "TikTok"}
-Length: about ${data.duration} seconds spoken
+Length: at least ${seconds} seconds spoken, at least ${Math.ceil(seconds * 2.5)} words total
 Call to action: ${data.cta || "follow for more"}
 ${data.template ? `Format: ${data.template}` : ""}
 ${data.productUrl ? `Product link: ${data.productUrl}` : ""}`;
@@ -44,22 +46,14 @@ ${data.productUrl ? `Product link: ${data.productUrl}` : ""}`;
 Brief:
 ${brief}
 ${data.monetizationSafe ? `Follow these platform-safety rules:\n${MONETIZATION_SAFE_PROMPT}` : ""}
-Write natural spoken lines, first person. Return ONLY JSON: {"hook": string, "body": string, "cta": string}.`;
+Write natural spoken lines, first person. Never return fewer than 75 words total. Extend instructions must preserve the core message and add substantive dialogue, not filler. Return ONLY JSON: {"hook": string, "body": string, "cta": string}.`;
     try {
-      const res = await generateResponse({ model: "openai/gpt-6-astra", input: prompt, text: { format: { type: "json_object" } } });
-      let out = "";
-      for (const item of (res as { output?: { type: string; content?: { type: string; text?: string }[] }[] }).output ?? []) {
-        if (item.type !== "message") continue;
-        for (const c of item.content ?? []) if (c.type === "output_text" && c.text) out += c.text;
-      }
-      const parsed = scriptShape.parse(JSON.parse(out.replace(/^```json|```$/g, "").trim()));
+      const brain = await brainContext(context.supabase, context.userId);
+      const parsed = scriptShape.parse(await creatorJson(`${prompt}
+${brain}`));
+      if (wordsIn(scriptText(parsed)) < Math.ceil(seconds * 2.5)) return { ok: false, error: 'AI returned a script shorter than requested. Please generate again; your current script is unchanged.' };
       return { ok: true, script: parsed };
     } catch (e) {
-      if (e instanceof GatewayError) {
-        if (e.httpStatus === 429) return { ok: false, error: "Too many requests right now. Please wait a moment." };
-        if (e.httpStatus === 402) return { ok: false, error: "AI credits are used up. Please top up to keep going." };
-      }
-      console.error("script generation failed", e);
-      return { ok: false, error: "Could not write the script. Please try again." };
+      return { ok: false, error: aiFailure(e) };
     }
   });

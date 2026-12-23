@@ -1,14 +1,8 @@
 # Roadmap
-- [ ] Verify and repair account-isolated cross-device library sync
-- [x] Cloud video clipper (no laptop needed)
-- [ ] Test the cloud clipper once fal.ai has balance
-- [ ] Social auto-posting and live analytics — waiting on the owner's TikTok / Google (YouTube) / Meta developer apps
-- [x] Publishing defaults popup before Create Video
-- [x] Analyze format button under the URL/transcript field
-- [x] Removed "Continue to Create Video" links
-- [x] Voice-note (speech-to-text) on prompt fields
-
-- [x] Connect fal.ai Kokoro voices and speech-driven talking characters
-- [ ] Test a real render once the fal.ai account has balance (currently locked: balance exhausted)
-- [ ] Payments (deferred)
-- [ ] Restore Pro/Business locks after testing (FEATURES_UNLOCKED)
+- [ ] Batch 1: truthful generation errors, 30-second minimum scripts, extension controls, scene previews and AI regeneration
+- [ ] Batch 2: real caption AI and export; saved editor changes; truthful photo-character flow
+- [ ] Batch 3: owner-private saved AI workspaces, Brain context, pattern analysis, variants and approval-first draft pipelines
+- [ ] Verify changes in browser and tests
+- [ ] Live fal.ai video/clip tests — waiting on funded media balance
+- [ ] Social posting/live metrics — waiting on approved developer apps
+- [ ] Payments and restore plan locks — deferred until testing

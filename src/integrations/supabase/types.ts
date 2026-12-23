@@ -23,6 +23,7 @@ export type Database = {
           style: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -50,6 +51,7 @@ export type Database = {
           name: string
           subject: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -68,6 +70,45 @@ export type Database = {
         }
         Relationships: []
       }
+      creator_brains: {
+        Row: {
+          audience: string
+          banned_words: string
+          guidance: string
+          niche: string
+          tone: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          audience?: string
+          banned_words?: string
+          guidance?: string
+          niche?: string
+          tone?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          audience?: string
+          banned_words?: string
+          guidance?: string
+          niche?: string
+          tone?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "creator_brains_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       credit_balances: {
         Row: {
           credits_total: number
@@ -77,6 +118,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           credits_total?: number
           credits_used?: number
@@ -102,7 +144,7 @@ export type Database = {
           created_at: string
           error: string | null
           id: string
-          input: Json
+          input: NonNullable<Json>
           kind: string
           output_path: string | null
           progress: number
@@ -114,13 +156,14 @@ export type Database = {
           user_id: string
           worker_id: string | null
         }
+        ComputedFields: never
         Insert: {
           claimed_at?: string | null
           completed_at?: string | null
           created_at?: string
           error?: string | null
           id?: string
-          input?: Json
+          input?: NonNullable<Json>
           kind?: string
           output_path?: string | null
           progress?: number
@@ -138,7 +181,7 @@ export type Database = {
           created_at?: string
           error?: string | null
           id?: string
-          input?: Json
+          input?: NonNullable<Json>
           kind?: string
           output_path?: string | null
           progress?: number
@@ -174,6 +217,7 @@ export type Database = {
           title: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string
@@ -219,6 +263,7 @@ export type Database = {
           id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string
           bio?: string
@@ -245,8 +290,8 @@ export type Database = {
           id: string
           idea: string
           ratio: string
-          scenes: Json
-          script: Json
+          scenes: NonNullable<Json>
+          script: NonNullable<Json>
           status: string
           style_id: string
           thumbnail_path: string | null
@@ -256,6 +301,7 @@ export type Database = {
           video_path: string | null
           voice_id: string
         }
+        ComputedFields: never
         Insert: {
           character_id?: string | null
           created_at?: string
@@ -263,8 +309,8 @@ export type Database = {
           id?: string
           idea?: string
           ratio?: string
-          scenes?: Json
-          script?: Json
+          scenes?: NonNullable<Json>
+          script?: NonNullable<Json>
           status?: string
           style_id?: string
           thumbnail_path?: string | null
@@ -281,8 +327,8 @@ export type Database = {
           id?: string
           idea?: string
           ratio?: string
-          scenes?: Json
-          script?: Json
+          scenes?: NonNullable<Json>
+          script?: NonNullable<Json>
           status?: string
           style_id?: string
           thumbnail_path?: string | null
@@ -304,6 +350,7 @@ export type Database = {
           platform: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           connected?: boolean
           created_at?: string
@@ -326,33 +373,70 @@ export type Database = {
       }
       user_library: {
         Row: {
-          applied_mutations: Json
-          characters: Json
-          posts: Json
-          projects: Json
-          social_accounts: Json
+          applied_mutations: NonNullable<Json>
+          characters: NonNullable<Json>
+          posts: NonNullable<Json>
+          projects: NonNullable<Json>
+          social_accounts: NonNullable<Json>
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
-          applied_mutations?: Json
-          characters?: Json
-          posts?: Json
-          projects?: Json
-          social_accounts?: Json
+          applied_mutations?: NonNullable<Json>
+          characters?: NonNullable<Json>
+          posts?: NonNullable<Json>
+          projects?: NonNullable<Json>
+          social_accounts?: NonNullable<Json>
           updated_at?: string
           user_id: string
         }
         Update: {
-          applied_mutations?: Json
-          characters?: Json
-          posts?: Json
-          projects?: Json
-          social_accounts?: Json
+          applied_mutations?: NonNullable<Json>
+          characters?: NonNullable<Json>
+          posts?: NonNullable<Json>
+          projects?: NonNullable<Json>
+          social_accounts?: NonNullable<Json>
           updated_at?: string
           user_id?: string
         }
         Relationships: []
+      }
+      workspace_entries: {
+        Row: {
+          created_at: string
+          feature_key: string
+          id: string
+          input: string
+          result: NonNullable<Json>
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          feature_key: string
+          id?: string
+          input?: string
+          result?: NonNullable<Json>
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          feature_key?: string
+          id?: string
+          input?: string
+          result?: NonNullable<Json>
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workspace_entries_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {
@@ -367,7 +451,7 @@ export type Database = {
           created_at: string
           error: string | null
           id: string
-          input: Json
+          input: NonNullable<Json>
           kind: string
           output_path: string | null
           progress: number

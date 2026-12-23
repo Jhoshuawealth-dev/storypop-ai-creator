@@ -1,3 +1,4 @@
+import { creationError } from "@/lib/creation-rules";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Sparkles } from "lucide-react";
 import { FlowShell } from "@/components/layout/app-shell";
@@ -59,8 +60,8 @@ function Idea() {
       if (!r.ok) { toast.error(r.error); return; }
       updateDraft({ script: r.script });
       navigate({ to: "/create/script" });
-    } catch {
-      toast.error("Please sign in to generate scripts.");
+    } catch (error) {
+      toast.error(creationError(error, "Could not generate your script. Your idea is saved; please try again."));
     } finally {
       setLoading(false);
     }

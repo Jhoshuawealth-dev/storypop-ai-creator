@@ -21,6 +21,11 @@ export interface Project {
   platform?: string;
   script?: { hook: string; body: string; cta: string };
   scenes?: Scene[];
+  videoUrl?: string;
+  videoPath?: string;
+  characterId?: string;
+  voiceId?: string;
+  audioSettings?: { voiceVolume: number };
 }
 
 export interface Character {
@@ -38,6 +43,7 @@ export interface Scene {
   title: string;
   durationSeconds: number;
   description: string;
+  voiceover?: string;
 }
 
 export interface Voice {

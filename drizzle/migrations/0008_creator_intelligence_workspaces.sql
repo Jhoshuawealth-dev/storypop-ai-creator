@@ -1,0 +1,15 @@
+CREATE TABLE public.workspace_entries (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE, feature_key text NOT NULL, input text NOT NULL DEFAULT '', result jsonb NOT NULL DEFAULT '{}'::jsonb, created_at timestamptz NOT NULL DEFAULT now());
+CREATE INDEX workspace_entries_owner_created ON public.workspace_entries(user_id, created_at DESC, id);
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.workspace_entries TO authenticated; GRANT ALL ON public.workspace_entries TO service_role;
+ALTER TABLE public.workspace_entries ENABLE ROW LEVEL SECURITY;
+CREATE POLICY workspace_entries_read ON public.workspace_entries FOR SELECT TO authenticated USING (user_id = (select auth.uid()));
+CREATE POLICY workspace_entries_create ON public.workspace_entries FOR INSERT TO authenticated WITH CHECK (user_id = (select auth.uid()));
+CREATE POLICY workspace_entries_update ON public.workspace_entries FOR UPDATE TO authenticated USING (user_id = (select auth.uid())) WITH CHECK (user_id = (select auth.uid()));
+CREATE POLICY workspace_entries_delete ON public.workspace_entries FOR DELETE TO authenticated USING (user_id = (select auth.uid()));
+CREATE TABLE public.creator_brains (user_id uuid PRIMARY KEY REFERENCES public.profiles(id) ON DELETE CASCADE, niche text NOT NULL DEFAULT '', audience text NOT NULL DEFAULT '', tone text NOT NULL DEFAULT '', banned_words text NOT NULL DEFAULT '', guidance text NOT NULL DEFAULT '', updated_at timestamptz NOT NULL DEFAULT now());
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.creator_brains TO authenticated; GRANT ALL ON public.creator_brains TO service_role;
+ALTER TABLE public.creator_brains ENABLE ROW LEVEL SECURITY;
+CREATE POLICY creator_brains_read ON public.creator_brains FOR SELECT TO authenticated USING (user_id = (select auth.uid()));
+CREATE POLICY creator_brains_create ON public.creator_brains FOR INSERT TO authenticated WITH CHECK (user_id = (select auth.uid()));
+CREATE POLICY creator_brains_update ON public.creator_brains FOR UPDATE TO authenticated USING (user_id = (select auth.uid())) WITH CHECK (user_id = (select auth.uid()));
+CREATE POLICY creator_brains_delete ON public.creator_brains FOR DELETE TO authenticated USING (user_id = (select auth.uid()));

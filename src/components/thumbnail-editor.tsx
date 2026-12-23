@@ -1,3 +1,4 @@
+import { creationError } from "@/lib/creation-rules";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Camera, Download, ImagePlus, Loader2, Save, Sparkles, Type } from "lucide-react";
@@ -303,8 +304,8 @@ export function ThumbnailEditor({
         set("bg", res.image);
         toast.success("Image generated — add your text below");
       } else toast.error(res.error);
-    } catch {
-      toast.error("Please sign in to generate with AI");
+    } catch (error) {
+      toast.error(creationError(error, "Could not generate the image. Please try again."));
     } finally {
       setGenerating(false);
     }

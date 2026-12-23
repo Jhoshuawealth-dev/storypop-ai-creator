@@ -1,12 +1,17 @@
 import { FEATURES_UNLOCKED, planLevels } from "@/lib/catalog";
-import { useState, type FormEvent } from "react";
-import { Link } from "@tanstack/react-router";
-import { Check, LockKeyhole, Plus, Sparkles, Upload } from "lucide-react";
+import { useState } from "react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Sparkles, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 import { AppShell } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
 import { Field, Input, TextArea } from "@/components/ui/input";
 import { useApp } from "@/lib/store";
-import { cn } from "@/lib/utils";
+import { creationError, scenesFromScript, spokenSeconds, scriptText } from "@/lib/creation-rules";
+import { loadWorkspace, runWorkspace, saveBrain, removeWorkspaceEntry } from "@/lib/workspace.functions";
+import { featureKeys, brainSchema, workspaceResultSchema, type WorkspaceResult } from "@/lib/workspace-model";
 
 type PlanLevel = "creator" | "pro" | "business";
 
@@ -165,120 +170,72 @@ const definitions: Record<string, FeatureDefinition> = {
   },
 };
 
-const numericPlan: Record<string, number> = planLevels;
-
 export function WorkspaceFeature({ featureKey }: { featureKey: string }) {
+  const feature = featureKeys.find(key => key === featureKey);
   const definition = definitions[featureKey];
-  const { planName } = useApp();
-  const [message, setMessage] = useState("");
-  const [saved, setSaved] = useState(false);
-  const [enabled, setEnabled] = useState(false);
-  const [source, setSource] = useState("");
-  const planKey = planName.toLowerCase();
-  const locked = !FEATURES_UNLOCKED && Boolean(definition?.minimumPlan && (numericPlan[planKey] ?? 0) < (numericPlan[definition.minimumPlan] ?? 0));
-
-  if (!definition) return null;
-
-  const save = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setSaved(true);
+  const { planName, isAuthenticated, user, updateDraft, addProject, addPost } = useApp();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const [input, setInput] = useState("");
+  const [result, setResult] = useState<WorkspaceResult | null>(null);
+  const [brainEdit, setBrainEdit] = useState<ReturnType<typeof brainSchema.parse> | null>(null);
+  const [schedule, setSchedule] = useState("");
+  const [savedDrafts, setSavedDrafts] = useState<Record<string, string>>({});
+  const load = useServerFn(loadWorkspace);
+  const run = useServerFn(runWorkspace);
+  const save = useServerFn(saveBrain);
+  const remove = useServerFn(removeWorkspaceEntry);
+  const queryKey = ['workspace', user.email, feature];
+  const query = useQuery({ queryKey, queryFn: () => load({ data: { feature: feature! } }), enabled: isAuthenticated && !!feature });
+  const invalidate = () => queryClient.invalidateQueries({ queryKey: ['workspace', user.email] });
+  const runMutation = useMutation({ mutationFn: run, onSuccess: data => {
+    if (!data.ok) { if ('unsaved' in data && data.unsaved) setResult(data.unsaved); toast.error(data.error); return; }
+    setResult(data.result); setSavedDrafts({}); void invalidate(); toast.success('Analysis saved to your account');
+  }, onError: error => toast.error(creationError(error)) });
+  const saveMutation = useMutation({ mutationFn: save, onSuccess: () => { void invalidate(); toast.success('Brain profile saved'); }, onError: error => toast.error(creationError(error)) });
+  const deleteMutation = useMutation({ mutationFn: remove, onSuccess: () => { void invalidate(); toast.success('Saved result deleted'); }, onError: error => toast.error(creationError(error)) });
+  if (!definition || !feature) return null;
+  const locked = !FEATURES_UNLOCKED && !!definition.minimumPlan && (planLevels[planName.toLowerCase()] ?? 0) < (planLevels[definition.minimumPlan] ?? 0);
+  const brain = brainEdit ?? query.data?.brain ?? { niche: '', audience: '', tone: '', banned_words: '', guidance: '' };
+  const updateBrain = (key: keyof typeof brain, value: string) => setBrainEdit({ ...brain, [key]: value });
+  const draftScript = (draft: WorkspaceResult['drafts'][number]) => ({ hook: draft.hook, body: draft.body, cta: draft.cta });
+  const saveDraft = (draft: WorkspaceResult['drafts'][number], key: string) => {
+    const id = crypto.randomUUID(); const script = draftScript(draft);
+    addProject({ id, title: draft.title, script, scenes: scenesFromScript(script), status: 'draft', createdAt: new Date().toISOString(), durationSeconds: Math.max(30, spokenSeconds(scriptText(script))) });
+    setSavedDrafts(prev => ({ ...prev, [key]: id })); toast.success('Draft added to Projects'); return id;
   };
-
-  return (
-    <AppShell title={definition.title}>
-      <div className="mx-auto w-full max-w-5xl pb-8 pt-7">
-        <p className="text-xs font-extrabold uppercase tracking-widest text-primary">{definition.eyebrow}</p>
-        <div className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] items-start gap-4">
-          <div className="min-w-0">
-            <h1 className="font-display text-2xl font-extrabold text-foreground">{definition.title}</h1>
-            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">{definition.subtitle}</p>
-          </div>
-          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1.5 text-xs font-bold text-primary">
-            <Sparkles className="h-3.5 w-3.5" /> Workspace
-          </span>
-        </div>
-
-        {locked ? (
-          <section className="mt-6 flex items-start gap-4 rounded-xl border border-primary-light bg-card p-5 shadow-card">
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-primary-soft text-primary">
-              <LockKeyhole className="h-5 w-5" />
-            </span>
-            <div className="min-w-0 flex-1">
-              <h2 className="font-bold text-foreground">Available on {definition.minimumPlan === "business" ? "Business" : "Pro"}</h2>
-              <p className="mt-1 text-sm text-muted-foreground">Upgrade your plan to use this workspace.</p>
-              <Link to="/subscription" className="mt-4 inline-flex">
-                <Button>Upgrade to {definition.minimumPlan === "business" ? "Business" : "Pro"}</Button>
-              </Link>
-            </div>
-          </section>
-        ) : (
-          <>
-            <div className="mt-6 grid gap-3 md:grid-cols-3">
-              {definition.highlights.map((item) => (
-                <article key={item.label} className="rounded-xl border border-border bg-card p-4">
-                  <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">{item.label}</p>
-                  <p className="mt-2 font-display text-lg font-extrabold text-foreground">{item.value}</p>
-                  <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{item.detail}</p>
-                </article>
-              ))}
-            </div>
-
-            <section className="mt-6 grid gap-6 border-y border-border py-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-              <div>
-                <h2 className="font-display text-lg font-bold text-foreground">{featureKey === "autopilot" ? "Strategy controls" : "Workspace"}</h2>
-                <p className="mt-1 text-sm text-muted-foreground">Changes are local to this preview; no external account or service is connected.</p>
-                {featureKey === "autopilot" && (
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={enabled}
-                    onClick={() => setEnabled((current) => !current)}
-                    className={cn("mt-5 inline-flex items-center gap-3 rounded-lg border px-4 py-3 text-sm font-bold", enabled ? "border-primary bg-primary-soft text-primary" : "border-border bg-card text-foreground")}
-                  >
-                    <span className={cn("h-2.5 w-2.5 rounded-full", enabled ? "bg-primary" : "bg-muted-foreground")} />
-                    Autopilot {enabled ? "enabled" : "paused"}
-                  </button>
-                )}
-                {featureKey === "clips" && (
-                  <label className="mt-5 flex min-h-36 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-primary-light bg-primary-soft/50 p-5 text-center">
-                    <Upload className="h-5 w-5 text-primary" />
-                    <span className="text-sm font-bold text-foreground">{source || "Choose a source video"}</span>
-                    <span className="text-xs text-muted-foreground">Video selection is a local interface preview</span>
-                    <input className="sr-only" type="file" accept="video/*" onChange={(event) => setSource(event.target.files?.[0]?.name ?? "")} />
-                  </label>
-                )}
-                {featureKey === "reverse-engineer" && (
-                  <div className="mt-5">
-                    <Field label="Video URL or transcript">
-                    <TextArea rows={5} value={message} onChange={(event) => setMessage(event.target.value)} placeholder="Paste a public URL or a transcript you have permission to analyze." />
-                    </Field>
-                    <Button type="button" size="lg" fullWidth className="mt-3" onClick={() => setSaved(true)} disabled={message.trim().length < 3}>
-                      {saved ? <><Check className="h-4 w-4" /> Saved locally</> : <><Sparkles className="h-4 w-4" /> {definition.action}</>}
-                    </Button>
-                  </div>
-                )}
-              </div>
-              {featureKey !== "reverse-engineer" && <form onSubmit={save} className="space-y-4">
-                {featureKey === "affiliates" && <Field label="Product name"><Input value={message} onChange={(event) => setMessage(event.target.value)} placeholder="Enter a product you are authorized to promote" /></Field>}
-                {featureKey !== "clips" && featureKey !== "reverse-engineer" && featureKey !== "affiliates" && (
-                  <Field label={featureKey === "brain" ? "Niche, audience, or brand voice" : featureKey === "competitors" ? "Public profile or observation" : featureKey === "community" ? "Audience question or feedback" : featureKey === "revenue" ? "Revenue note" : featureKey === "experiments" ? "Hypothesis to test" : "Notes"}>
-                    <TextArea rows={5} value={message} onChange={(event) => setMessage(event.target.value)} placeholder="Add your own notes or preferences..." />
-                  </Field>
-                )}
-                <Button type="submit" size="lg" fullWidth>
-                  {saved ? <><Check className="h-4 w-4" /> Saved locally</> : <><Plus className="h-4 w-4" /> {definition.action}</>}
-                </Button>
-                {saved && <p role="status" className="text-sm text-muted-foreground">Saved in this screen’s temporary state.</p>}
-              </form>}
-            </section>
-
-            {(featureKey === "competitors" || featureKey === "experiments" || featureKey === "affiliates" || featureKey === "affiliate-autopilot") && (
-              <p className="mt-5 text-xs text-muted-foreground">No example accounts, products, or performance results are attached to your workspace.</p>
-            )}
-          </>
-        )}
-
-      </div>
-    </AppShell>
-  );
+  return <AppShell title={definition.title}>
+    <div className="mx-auto max-w-3xl space-y-5 pb-12 pt-6">
+      <p className="text-xs font-bold uppercase tracking-widest text-primary">{definition.eyebrow}</p>
+      <h1 className="font-display text-2xl font-extrabold">{definition.title}</h1>
+      <p className="text-sm text-muted-foreground">{definition.subtitle}</p>
+      {!isAuthenticated ? <section className="rounded-2xl bg-card p-5 shadow-card"><p>Sign in to analyze and save results to your private account.</p><Link to="/login"><Button className="mt-3">Sign in</Button></Link></section> : locked ? <Link to="/subscription"><Button>Upgrade to use this workspace</Button></Link> : <>
+        {query.isError && <div role="alert" className="rounded-xl bg-muted p-4"><p>Could not load saved results.</p><Button variant="outline" onClick={() => void query.refetch()}>Retry loading</Button></div>}
+        {feature === 'brain' ? <section className="space-y-4 rounded-2xl bg-card p-5 shadow-card">
+          <p className="text-sm text-muted-foreground">Saved preferences guide script writing, scene direction, captions and all intelligence actions.</p>
+          {(['niche','audience','tone','banned_words','guidance'] as const).map(key => <Field key={key} label={{ niche: 'Niche', audience: 'Audience', tone: 'Tone & voice', banned_words: 'Words to avoid', guidance: 'Creative guidance' }[key]}><TextArea aria-label={{ niche: 'Niche', audience: 'Audience', tone: 'Tone & voice', banned_words: 'Words to avoid', guidance: 'Creative guidance' }[key]} value={brain[key]} onChange={e => updateBrain(key, e.target.value)} maxLength={key === 'guidance' ? 3000 : key === 'banned_words' ? 1000 : key === 'audience' ? 500 : key === 'niche' ? 300 : 200} /></Field>)}
+          <Button fullWidth loading={saveMutation.isPending} disabled={query.isLoading} onClick={() => saveMutation.mutate({ data: brain })}>Save Brain profile</Button>
+        </section> : <section className="space-y-3 rounded-2xl bg-card p-5 shadow-card">
+          <Field label={feature === 'reverse-engineer' ? 'Transcript and optional source link' : feature === 'community' ? 'Audience comments or questions' : feature === 'autopilot' ? 'Weekly cadence, channels and topics' : feature === 'trends' ? 'Trend or topic to adapt' : feature === 'competitors' ? 'Competitor post details or transcripts' : feature === 'revenue' ? 'Actual clicks, conversions and revenue' : feature === 'affiliates' || feature === 'affiliate-autopilot' ? 'Authorized products, details and affiliate links' : feature === 'experiments' ? 'Hypothesis and actual results (if available)' : 'Analysis instructions (optional)'}>
+            <TextArea aria-label="Workspace input" rows={5} maxLength={12000} value={input} onChange={e => setInput(e.target.value)} placeholder={feature === 'content-dna' ? 'Analyze my saved projects and suggest what to try next…' : 'Add the source details you want AI to analyze…'} />
+          </Field>
+          <p className="text-xs text-muted-foreground">{feature === 'content-dna' ? 'Uses a sample of up to 40 saved projects and posts. Patterns are not performance guarantees.' : feature === 'autopilot' || feature === 'affiliate-autopilot' ? 'Runs when you request it. Drafts require your approval; nothing is automatically posted.' : feature === 'reverse-engineer' || feature === 'competitors' || feature === 'trends' ? 'Analyzes supplied information. Social links are references, not automatic scraping or live trend discovery.' : 'Uses your real input and saved Brain. No metrics or account connections are fabricated.'}</p>
+          <Button fullWidth loading={runMutation.isPending} disabled={query.isLoading || (feature !== 'content-dna' && input.trim().length < 10)} onClick={() => runMutation.mutate({ data: { feature, input } })}><Sparkles className="h-4 w-4" />{runMutation.isPending ? 'Analyzing and saving…' : definition.action}</Button>
+          {(feature === 'affiliates' || feature === 'affiliate-autopilot') && <Link to="/tools/affiliate-to-video" className="block text-sm font-bold text-primary">Analyze a product page from its link</Link>}
+        </section>}
+        {result && <section className="space-y-4 rounded-2xl bg-card p-5 shadow-card" aria-label="AI results">
+          <h2 className="font-display text-xl font-bold">{result.title}</h2><p className="whitespace-pre-wrap text-sm">{result.summary}</p>
+          {result.sections.map((section, i) => <div key={i}><h3 className="font-bold text-primary">{section.heading}</h3><ul className="mt-2 list-disc space-y-1 pl-5 text-sm">{section.points.map((point, j) => <li key={j}>{point}</li>)}</ul></div>)}
+          {result.variants.map((variant, i) => <article key={i} className="rounded-xl bg-primary-soft p-4"><h3 className="font-bold">{variant.label}</h3><p className="mt-2 text-sm">{variant.hook}</p><p className="mt-2 text-sm">{variant.caption}</p><p className="mt-2 text-sm">{variant.cta}</p></article>)}
+          {result.drafts.length > 0 && <Field label="Optional calendar date and time"><Input aria-label="Calendar date and time" type="datetime-local" value={schedule} onChange={e => setSchedule(e.target.value)} /></Field>}
+          {result.drafts.map((draft, i) => <article key={i} className="space-y-3 rounded-xl border border-border p-4"><h3 className="font-bold">{draft.title}</h3><p className="text-sm"><b>Hook:</b> {draft.hook}</p><p className="whitespace-pre-wrap text-sm">{draft.body}</p><p className="text-sm"><b>CTA:</b> {draft.cta}</p><div className="flex flex-wrap gap-2">
+            <Button variant="outline" disabled={!!savedDrafts[String(i)]} onClick={() => saveDraft(draft, String(i))}>{savedDrafts[String(i)] ? 'Saved to Projects' : 'Save draft'}</Button>
+            <Button onClick={() => { const script = draftScript(draft); updateDraft({ idea: draft.title, topic: draft.title, script, scenes: scenesFromScript(script), duration: Math.max(30, spokenSeconds(scriptText(script))) }); navigate({ to: '/create/script' }); }}>Use this script</Button>
+            <Button variant="outline" disabled={!schedule || !!savedDrafts[`calendar-${i}`]} onClick={() => { const date = new Date(schedule); if (!Number.isFinite(date.getTime()) || date <= new Date()) { toast.error('Choose a future calendar time.'); return; } const id = savedDrafts[String(i)] ?? saveDraft(draft, String(i)); addPost({ id: crypto.randomUUID(), projectId: id, title: draft.title, date: schedule.slice(0,10), time: schedule.slice(11,16), platform: 'TikTok', status: 'draft', delivery: 'manual', description: draft.body }); setSavedDrafts(prev => ({ ...prev, [`calendar-${i}`]: id })); toast.success('Calendar draft added for your review'); }}>Add calendar draft</Button>
+          </div></article>)}
+        </section>}
+        {feature !== 'brain' && <section className="space-y-3"><h2 className="font-bold">Saved history</h2><p className="text-xs text-muted-foreground">Latest 20 analyses in your account. Saved drafts also appear in Projects.</p>{query.isLoading ? <p role="status">Loading saved results…</p> : !query.data?.entries.length ? <p className="text-sm text-muted-foreground">No saved analyses yet.</p> : query.data.entries.map(entry => { const parsed = workspaceResultSchema.safeParse(entry.result); return <div key={entry.id} className="flex items-center gap-3 rounded-xl bg-card p-3 shadow-card"><button className="min-w-0 flex-1 text-left" onClick={() => { if (parsed.success) { setInput(entry.input); setResult(parsed.data); setSavedDrafts({}); } }}><span className="block truncate font-bold">{parsed.success ? parsed.data.title : 'Saved analysis'}</span><span className="text-xs text-muted-foreground">{new Date(entry.created_at).toLocaleDateString()}</span></button><Button variant="ghost" aria-label="Delete saved analysis" disabled={deleteMutation.isPending} onClick={() => deleteMutation.mutate({ data: { id: entry.id } })}><Trash2 className="h-4 w-4" /></Button></div>; })}</section>}
+      </>}
+    </div>
+  </AppShell>;
 }

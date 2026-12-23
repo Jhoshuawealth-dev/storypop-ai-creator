@@ -1,3 +1,4 @@
+import { creationError } from "@/lib/creation-rules";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
@@ -36,8 +37,8 @@ function AffiliateToVideo() {
       const r = await analyze({ data: { url: url.trim(), notes, platform, length } });
       if (!r.ok) toast.error(r.error);
       else setResult(r.analysis);
-    } catch {
-      toast.error("Please sign in to use this tool.");
+    } catch (error) {
+      toast.error(creationError(error, "Could not analyze the product link. Please check the link or add product details."));
     } finally {
       setBusy(false);
     }
