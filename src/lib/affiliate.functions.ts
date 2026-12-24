@@ -95,7 +95,7 @@ async function readPage(url: string) {
 export const analyzeAffiliateLink = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => schema.parse(input))
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const { generateResponse, GatewayError } = await import("@lovable.dev/ai-gateway");
     const page = await readPage(data.url);
     const prompt = `You are a UGC affiliate video strategist. Analyze this product and write a ${data.length}-second ${data.platform} UGC video.
@@ -108,9 +108,11 @@ Creator notes: ${data.notes || "none"}
 Rules: be honest, no fake claims, no income promises, include a short affiliate disclosure in the caption (e.g. "#ad"). If the page could not be read, base it on the link and notes and keep claims general.
 Return ONLY JSON with keys: productName, summary, audience, painPoints (3 strings), sellingPoints (3-5 strings), hooks (3 strings), script {hook, body, cta}, caption, hashtags (5-8 strings without #).`;
     try {
+      const { brainContext } = await import("./creator-ai.server");
+      const brain = await brainContext(context.supabase, context.userId);
       const res = await generateResponse({
         model: "openai/gpt-6-astra",
-        input: prompt,
+        input: `${prompt}\n${brain}`,
         text: { format: { type: "json_object" } },
       });
       let out = "";

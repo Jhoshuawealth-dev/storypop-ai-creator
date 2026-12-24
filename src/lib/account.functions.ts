@@ -1,3 +1,4 @@
+import type { Database } from "@/integrations/supabase/types";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -35,6 +36,8 @@ export const deleteMyAccount = createServerFn({ method: "POST" })
     }
 
     // Remove app rows (children first).
+    await supabaseAdmin.from("workspace_entries").delete().eq("user_id", userId);
+    await supabaseAdmin.from("creator_brains").delete().eq("user_id", userId);
     await supabaseAdmin.from("posts").delete().eq("user_id", userId);
     await supabaseAdmin.from("generation_jobs").delete().eq("user_id", userId);
     await supabaseAdmin.from("projects").delete().eq("user_id", userId);
@@ -52,16 +55,29 @@ export const exportMyData = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const sb = context.supabase;
-    const [profile, balance, projects, characters, posts, social, jobs] = await Promise.all([
+    const [profile, balance] = await Promise.all([
       sb.from("profiles").select("*").eq("id", context.userId).maybeSingle(),
       sb.from("credit_balances").select("*").eq("user_id", context.userId).maybeSingle(),
+    ]);
+    const [projects, characters, posts, social, jobs, brain] = await Promise.all([
       sb.from("projects").select("*"),
       sb.from("characters").select("*"),
       sb.from("posts").select("*"),
       sb.from("social_accounts").select("*"),
       sb.from("generation_jobs").select("id, kind, status, stage, created_at, completed_at, project_id"),
+      sb.from("creator_brains").select("niche,audience,tone,banned_words,guidance").maybeSingle(),
     ]);
+    const workspaces: Database['public']['Tables']['workspace_entries']['Row'][] = [];
+    for (let offset = 0; ; ) {
+      const { data: rows, error } = await sb.from('workspace_entries').select('*').order('id').range(offset, offset + 99);
+      if (error) throw new Error('Could not export your intelligence results. Please try again.');
+      if (!rows?.length) break;
+      workspaces.push(...rows); offset += rows.length;
+    }
+    if (brain.error) throw new Error('Could not export your Brain profile. Please try again.');
     return {
+      workspaces,
+      brain: brain.data,
       profile: profile.data,
       credits: balance.data,
       projects: projects.data ?? [],

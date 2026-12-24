@@ -47,6 +47,8 @@ function VideoResult() {
       ...(draft.platform ? { platform: draft.platform } : {}),
       script: draft.script,
       scenes: draft.scenes,
+      ...(sessionStorage.getItem("storypop:last-video-path") ? { videoPath: sessionStorage.getItem("storypop:last-video-path")! } : {}),
+      ...(sessionStorage.getItem("storypop:last-video") ? { videoUrl: sessionStorage.getItem("storypop:last-video")! } : {}),
     });
     consumeMinutes(draft.duration);
     addNotification({ type: "video", title: "Your video is ready", body: `${title} finished rendering.` });
@@ -78,7 +80,7 @@ function VideoResult() {
       </div>
 
       <div className="mt-5 grid grid-cols-3 gap-2.5">
-        <Link to="/editor">
+        <Link to="/editor" onClick={() => { if (savedId.current) sessionStorage.setItem("storypop:editor-project", savedId.current); }}>
           <Button variant="outline" fullWidth className="h-auto flex-col gap-1.5 rounded-2xl py-3.5">
             <Pencil className="h-5 w-5" /> <span className="text-xs">Edit</span>
           </Button>

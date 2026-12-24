@@ -12,7 +12,7 @@ export async function creatorJson(prompt: string): Promise<unknown> {
   for await (const event of stream) {
     if (event.type === 'response.output_text.delta') text += event.delta;
     if (event.type === 'response.completed') completed = true;
-    if (event.type === 'response.incomplete' || event.type === 'response.failed') throw new Error('AI did not finish this response. Please try again.');
+    if (event.type === 'response.incomplete') throw new Error('AI did not finish this response. Please try again.');
   }
   if (!completed) throw new Error('AI did not finish this response. Please try again.');
   return JSON.parse(text.replace(/^```json\s*|\s*```$/g, '').trim());

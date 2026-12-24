@@ -1,3 +1,9 @@
+import { useNavigate } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { useMutation } from "@tanstack/react-query";
+import { writeScript } from "@/lib/script.functions";
+import { useEditorProject } from "@/hooks/use-editor-project";
+import { creationError, scenesFromScript, spokenSeconds, scriptText } from "@/lib/creation-rules";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { Sparkles } from "lucide-react";
@@ -11,26 +17,34 @@ import { Thumb } from "@/components/ui/avatar";
 import { useApp } from "@/lib/store";
 
 export const Route = createFileRoute("/editor/ai")({
-  head: pageHead("AI Editor", "Tell AI what to change in your video."),
+  head: pageHead("AI Editor", "Revise your script with AI in your video."),
   component: AiEditor,
 });
 
 function AiEditor() {
-  const { projects } = useApp();
-  const project = projects[0];
+  const { draft, updateDraft } = useApp();
+  const { project, updateProject } = useEditorProject();
+  const navigate = useNavigate();
+  const write = useServerFn(writeScript);
+  const mutation = useMutation({ mutationFn: write, onSuccess: result => {
+    if (!result.ok) { toast.error(result.error); return; }
+    const scenes = scenesFromScript(result.script);
+    if (project) updateProject(project.id, { script: result.script, scenes });
+    updateDraft({ script: result.script, scenes, idea: project?.title ?? draft.idea, duration: Math.max(30, spokenSeconds(scriptText(result.script))) });
+    toast.success("Revised script saved. Generate again to update the video.");
+    navigate({ to: '/create/script' });
+  }, onError: error => toast.error(creationError(error)) });
   const [prompt, setPrompt] = useState("");
-  const [loading, setLoading] = useState(false);
+  const loading = mutation.isPending;
 
   const apply = () => {
     if (!prompt.trim()) {
       toast.error("Describe the change you want first.");
       return;
     }
-    setLoading(true);
-    setTimeout(() => {
-      setLoading(false);
-      toast.success("AI edit applied to your video.");
-    }, 1600);
+    const current = project?.script ?? draft.script;
+    if (!scriptText(current).trim()) { toast.error("Create a script first."); return; }
+    mutation.mutate({ data: { idea: project?.title ?? draft.idea, current, instruction: prompt, duration: project?.durationSeconds ?? draft.duration, audience: draft.audience, tone: draft.tone, platform: draft.platform, cta: draft.cta, monetizationSafe: draft.monetizationSafe !== false } });
   };
 
   return (
@@ -40,10 +54,10 @@ function AiEditor() {
       </div>
 
       <h1 className="mt-6 font-display text-2xl font-extrabold tracking-tight text-foreground">
-        Tell AI what to change
+        Revise your script with AI
       </h1>
       <p className="mt-1.5 text-[15px] text-muted-foreground">
-        Describe your edit in plain words — no editing skills needed.
+        AI revises the script and storyboard. Your existing MP4 stays unchanged until you generate a new video.
       </p>
 
       <TextArea
@@ -68,7 +82,7 @@ function AiEditor() {
       </div>
 
       <Button size="lg" fullWidth className="mt-6" onClick={apply} loading={loading}>
-        {loading ? "Applying AI edit..." : "Apply AI Edit"}
+        {loading ? "Revising script…" : "Revise script"}
       </Button>
     </FlowShell>
   );

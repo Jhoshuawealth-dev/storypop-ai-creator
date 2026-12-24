@@ -16,3 +16,5 @@
 - Profile photos live in the private `avatars` bucket; `profiles.avatar_url` stores `storage:<path>` and the app signs it on load, because public buckets are blocked for this workspace.
 - Account deletion and data export run in authenticated server functions (src/lib/account.functions.ts); only deletion uses the admin client, after verifying the caller.
 - User library mutations use an account-keyed durable outbox and the atomic sync_user_library RPC; per-item patches and idempotent receipts prevent multi-device overwrites, replayed writes, and stale deletion resurrection. Normalized tables remain for worker jobs.
+
+- Intelligence workspaces use owner-scoped workspace_entries and creator_brains with authenticated server functions; shared creator-ai.server.ts supplies Brain context and completed structured AI results, so analysis is private and never masquerades as live social data.

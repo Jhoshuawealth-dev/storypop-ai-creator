@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { brainSchema, featureKeys, featureTasks, workspaceResultSchema } from './workspace-model';
 export const loadWorkspace = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ feature: z.enum(featureKeys), before: z.string().uuid().optional() }).parse(input))
+  .inputValidator((input: unknown) => z.object({ feature: z.enum(featureKeys) }).parse(input))
   .handler(async ({ data, context }) => {
     const [entries, brain] = await Promise.all([
       context.supabase.from('workspace_entries').select('id,input,result,created_at').eq('feature_key', data.feature).eq('user_id', context.userId).order('created_at', { ascending: false }).order('id', { ascending: false }).limit(20),
@@ -42,5 +42,13 @@ export const removeWorkspaceEntry = createServerFn({ method: 'POST' }).middlewar
   .handler(async ({ data, context }) => {
     const { error } = await context.supabase.from('workspace_entries').delete().eq('id', data.id).eq('user_id', context.userId);
     if (error) throw new Error('Could not delete the result. Please retry.');
+    return { ok: true };
+  });
+
+export const saveWorkspaceResult = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ feature: z.enum(featureKeys), input: z.string().max(12000), result: workspaceResultSchema }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { error } = await context.supabase.from('workspace_entries').insert({ user_id: context.userId, feature_key: data.feature, input: data.input, result: data.result });
+    if (error) throw new Error('Could not save the result. Your generated result is still here.');
     return { ok: true };
   });

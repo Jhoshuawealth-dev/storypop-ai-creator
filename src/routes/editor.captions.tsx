@@ -1,3 +1,7 @@
+import { useServerFn } from "@tanstack/react-start";
+import { useMutation } from "@tanstack/react-query";
+import { generatePostCaption } from "@/lib/editor.functions";
+import { creationError, scriptText } from "@/lib/creation-rules";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { Copy, RefreshCw } from "lucide-react";
@@ -18,7 +22,12 @@ export function CaptionHashtagEditor({ backTo }: { backTo: string }) {
   const caption = draft.post.description;
   const cta = draft.post.cta;
   const [tags, setTags] = useState(draft.post.hashtags.join(" "));
-  const [busy, setBusy] = useState(false);
+  const generate = useServerFn(generatePostCaption);
+  const mutation = useMutation({ mutationFn: generate, onSuccess: data => {
+    if (!data.ok) { toast.error(data.error); return; }
+    updatePost_Draft(data.result); setTags(data.result.hashtags.join(" ")); toast.success("Caption generated with AI");
+  }, onError: error => toast.error(creationError(error)) });
+  const busy = mutation.isPending;
 
   const setCaption = (value: string) => updatePost_Draft({ description: value });
   const setCta = (value: string) => updatePost_Draft({ cta: value });
@@ -33,11 +42,9 @@ export function CaptionHashtagEditor({ backTo }: { backTo: string }) {
   };
 
   const regenerate = () => {
-    setBusy(true);
-    setTimeout(() => {
-      setBusy(false);
-      toast.success("Regenerated with AI");
-    }, 1100);
+    const text = scriptText(draft.script);
+    if (!text.trim()) { toast.error("Add a script first so AI can write an accurate caption."); return; }
+    mutation.mutate({ data: { script: text, platform: draft.platform } });
   };
 
   const copy = (text: string, label: string) => {

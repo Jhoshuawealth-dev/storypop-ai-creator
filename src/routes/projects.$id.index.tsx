@@ -41,6 +41,7 @@ function ProjectDetails() {
   return (
     <AppShell title={project.title} showBack backTo="/projects">
       <VideoPreviewPlayer
+        src={project.videoUrl ?? null}
         {...(project.thumb ? { poster: project.thumb } : {})}
         durationSeconds={project.durationSeconds}
         className="mt-4 aspect-[9/16] w-full"
@@ -102,7 +103,7 @@ function ProjectDetails() {
       )}
 
       <div className="mt-5 grid grid-cols-3 gap-2.5">
-        <Link to="/editor">
+        <Link to="/editor" onClick={() => sessionStorage.setItem("storypop:editor-project", project.id)}>
           <Button variant="outline" fullWidth className="h-auto flex-col gap-1.5 rounded-2xl py-3.5">
             <Pencil className="h-5 w-5" /> <span className="text-xs">Edit</span>
           </Button>

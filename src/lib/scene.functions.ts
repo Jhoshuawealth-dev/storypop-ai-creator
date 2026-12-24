@@ -1,7 +1,7 @@
 import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
-const sceneShape = z.object({ id: z.string().max(200), title: z.string().max(200), description: z.string().max(3000), durationSeconds: z.number().min(1).max(600), voiceover: z.string().max(8000).optional() });
+const sceneShape = z.object({ id: z.string().max(200), title: z.string().max(200), description: z.string().max(3000), durationSeconds: z.number().min(1).max(600), voiceover: z.string().max(8000).default('') });
 export const regenerateScene = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => z.object({ scene: sceneShape, script: z.string().max(12000) }).parse(input))
   .handler(async ({ data, context }) => {

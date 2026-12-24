@@ -84,6 +84,7 @@ function Generating() {
           sessionStorage.removeItem(JOB_KEY);
           if (j.status === "completed") {
             if (j.videoUrl) sessionStorage.setItem("storypop:last-video", j.videoUrl);
+            if (j.output_path) sessionStorage.setItem("storypop:last-video-path", j.output_path);
             if (j.thumbnailUrl) sessionStorage.setItem("storypop:last-thumb", j.thumbnailUrl);
             else sessionStorage.removeItem("storypop:last-thumb");
             setTimeout(() => navigate({ to: "/create/result" }), 700);

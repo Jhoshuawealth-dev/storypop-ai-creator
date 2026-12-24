@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Field, Input, TextArea } from "@/components/ui/input";
 import { useApp } from "@/lib/store";
 import { creationError, scenesFromScript, spokenSeconds, scriptText } from "@/lib/creation-rules";
-import { loadWorkspace, runWorkspace, saveBrain, removeWorkspaceEntry } from "@/lib/workspace.functions";
+import { loadWorkspace, runWorkspace, saveBrain, removeWorkspaceEntry, saveWorkspaceResult } from "@/lib/workspace.functions";
 import { featureKeys, brainSchema, workspaceResultSchema, type WorkspaceResult } from "@/lib/workspace-model";
 
 type PlanLevel = "creator" | "pro" | "business";
@@ -179,18 +179,21 @@ export function WorkspaceFeature({ featureKey }: { featureKey: string }) {
   const [input, setInput] = useState("");
   const [result, setResult] = useState<WorkspaceResult | null>(null);
   const [brainEdit, setBrainEdit] = useState<ReturnType<typeof brainSchema.parse> | null>(null);
+  const [unsaved, setUnsaved] = useState(false);
   const [schedule, setSchedule] = useState("");
   const [savedDrafts, setSavedDrafts] = useState<Record<string, string>>({});
   const load = useServerFn(loadWorkspace);
   const run = useServerFn(runWorkspace);
   const save = useServerFn(saveBrain);
   const remove = useServerFn(removeWorkspaceEntry);
+  const saveResult = useServerFn(saveWorkspaceResult);
+  const saveResultMutation = useMutation({ mutationFn: saveResult, onSuccess: () => { setUnsaved(false); void invalidate(); toast.success("Result saved to your account"); }, onError: error => toast.error(creationError(error)) });
   const queryKey = ['workspace', user.email, feature];
   const query = useQuery({ queryKey, queryFn: () => load({ data: { feature: feature! } }), enabled: isAuthenticated && !!feature });
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ['workspace', user.email] });
   const runMutation = useMutation({ mutationFn: run, onSuccess: data => {
-    if (!data.ok) { if ('unsaved' in data && data.unsaved) setResult(data.unsaved); toast.error(data.error); return; }
-    setResult(data.result); setSavedDrafts({}); void invalidate(); toast.success('Analysis saved to your account');
+    if (!data.ok) { if ('unsaved' in data && data.unsaved) { setResult(data.unsaved); setUnsaved(true); } toast.error(data.error); return; }
+    setUnsaved(false); setResult(data.result); setSavedDrafts({}); void invalidate(); toast.success('Analysis saved to your account');
   }, onError: error => toast.error(creationError(error)) });
   const saveMutation = useMutation({ mutationFn: save, onSuccess: () => { void invalidate(); toast.success('Brain profile saved'); }, onError: error => toast.error(creationError(error)) });
   const deleteMutation = useMutation({ mutationFn: remove, onSuccess: () => { void invalidate(); toast.success('Saved result deleted'); }, onError: error => toast.error(creationError(error)) });
@@ -224,6 +227,7 @@ export function WorkspaceFeature({ featureKey }: { featureKey: string }) {
           {(feature === 'affiliates' || feature === 'affiliate-autopilot') && <Link to="/tools/affiliate-to-video" className="block text-sm font-bold text-primary">Analyze a product page from its link</Link>}
         </section>}
         {result && <section className="space-y-4 rounded-2xl bg-card p-5 shadow-card" aria-label="AI results">
+          {unsaved && <div role="alert"><p>This result has not been saved yet.</p><Button variant="outline" loading={saveResultMutation.isPending} onClick={() => saveResultMutation.mutate({ data: { feature, input, result } })}>Retry saving result</Button></div>}
           <h2 className="font-display text-xl font-bold">{result.title}</h2><p className="whitespace-pre-wrap text-sm">{result.summary}</p>
           {result.sections.map((section, i) => <div key={i}><h3 className="font-bold text-primary">{section.heading}</h3><ul className="mt-2 list-disc space-y-1 pl-5 text-sm">{section.points.map((point, j) => <li key={j}>{point}</li>)}</ul></div>)}
           {result.variants.map((variant, i) => <article key={i} className="rounded-xl bg-primary-soft p-4"><h3 className="font-bold">{variant.label}</h3><p className="mt-2 text-sm">{variant.hook}</p><p className="mt-2 text-sm">{variant.caption}</p><p className="mt-2 text-sm">{variant.cta}</p></article>)}
@@ -234,7 +238,7 @@ export function WorkspaceFeature({ featureKey }: { featureKey: string }) {
             <Button variant="outline" disabled={!schedule || !!savedDrafts[`calendar-${i}`]} onClick={() => { const date = new Date(schedule); if (!Number.isFinite(date.getTime()) || date <= new Date()) { toast.error('Choose a future calendar time.'); return; } const id = savedDrafts[String(i)] ?? saveDraft(draft, String(i)); addPost({ id: crypto.randomUUID(), projectId: id, title: draft.title, date: schedule.slice(0,10), time: schedule.slice(11,16), platform: 'TikTok', status: 'draft', delivery: 'manual', description: draft.body }); setSavedDrafts(prev => ({ ...prev, [`calendar-${i}`]: id })); toast.success('Calendar draft added for your review'); }}>Add calendar draft</Button>
           </div></article>)}
         </section>}
-        {feature !== 'brain' && <section className="space-y-3"><h2 className="font-bold">Saved history</h2><p className="text-xs text-muted-foreground">Latest 20 analyses in your account. Saved drafts also appear in Projects.</p>{query.isLoading ? <p role="status">Loading saved results…</p> : !query.data?.entries.length ? <p className="text-sm text-muted-foreground">No saved analyses yet.</p> : query.data.entries.map(entry => { const parsed = workspaceResultSchema.safeParse(entry.result); return <div key={entry.id} className="flex items-center gap-3 rounded-xl bg-card p-3 shadow-card"><button className="min-w-0 flex-1 text-left" onClick={() => { if (parsed.success) { setInput(entry.input); setResult(parsed.data); setSavedDrafts({}); } }}><span className="block truncate font-bold">{parsed.success ? parsed.data.title : 'Saved analysis'}</span><span className="text-xs text-muted-foreground">{new Date(entry.created_at).toLocaleDateString()}</span></button><Button variant="ghost" aria-label="Delete saved analysis" disabled={deleteMutation.isPending} onClick={() => deleteMutation.mutate({ data: { id: entry.id } })}><Trash2 className="h-4 w-4" /></Button></div>; })}</section>}
+        {feature !== 'brain' && <section className="space-y-3"><h2 className="font-bold">Saved history</h2><p className="text-xs text-muted-foreground">Latest 20 analyses in your account. Saved drafts also appear in Projects.</p>{query.isLoading ? <p role="status">Loading saved results…</p> : !query.data?.entries.length ? <p className="text-sm text-muted-foreground">No saved analyses yet.</p> : query.data.entries.map(entry => { const parsed = workspaceResultSchema.safeParse(entry.result); return <div key={entry.id} className="flex items-center gap-3 rounded-xl bg-card p-3 shadow-card"><button className="min-w-0 flex-1 text-left" onClick={() => { if (parsed.success) { setUnsaved(false); setInput(entry.input); setResult(parsed.data); setSavedDrafts({}); } }}><span className="block truncate font-bold">{parsed.success ? parsed.data.title : 'Saved analysis'}</span><span className="text-xs text-muted-foreground">{new Date(entry.created_at).toLocaleDateString()}</span></button><Button variant="ghost" aria-label="Delete saved analysis" disabled={deleteMutation.isPending} onClick={() => deleteMutation.mutate({ data: { id: entry.id } })}><Trash2 className="h-4 w-4" /></Button></div>; })}</section>}
       </>}
     </div>
   </AppShell>;

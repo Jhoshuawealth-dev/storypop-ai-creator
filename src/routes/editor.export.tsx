@@ -1,80 +1,26 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
-import { Download } from "lucide-react";
-import { toast } from "sonner";
-import { FlowShell } from "@/components/layout/app-shell";
-import { Button } from "@/components/ui/button";
-import { ProgressBar } from "@/components/ui/progress-ring";
-import { pageHead } from "@/lib/seo";
-import { cn } from "@/lib/utils";
-
-export const Route = createFileRoute("/editor/export")({
-  head: pageHead("Export Video", "Export your finished video."),
-  component: ExportScreen,
-});
-
-const groups = [
-  { key: "Resolution", options: ["720p", "1080p", "4K"], initial: "1080p" },
-  { key: "Aspect ratio", options: ["9:16", "16:9", "1:1"], initial: "9:16" },
-  { key: "Quality", options: ["Standard", "High", "Max"], initial: "High" },
-];
-
+import { createFileRoute, Link } from '@tanstack/react-router';
+import { useState } from 'react';
+import { toast } from 'sonner';
+import { FlowShell } from '@/components/layout/app-shell';
+import { Button } from '@/components/ui/button';
+import { pageHead } from '@/lib/seo';
+import { useEditorProject } from '@/hooks/use-editor-project';
+export const Route = createFileRoute('/editor/export')({ head: pageHead('Export Video', 'Download your generated MP4 at its original resolution.'), component: ExportScreen });
 function ExportScreen() {
-  const navigate = useNavigate();
-  const [choices, setChoices] = useState<Record<string, string>>(
-    Object.fromEntries(groups.map((g) => [g.key, g.initial]))
-  );
-  const [progress, setProgress] = useState<number | null>(null);
-
-  const exportVideo = () => {
-    setProgress(0);
-    const tick = (p: number) => {
-      if (p >= 100) {
-        toast.success("Video exported to your device");
-        setTimeout(() => navigate({ to: "/publish" }), 600);
-        return;
-      }
-      setProgress(p);
-      setTimeout(() => tick(p + 8), 180);
-    };
-    tick(0);
+  const { project, videoUrl, videoError, retryVideo } = useEditorProject();
+  const [busy, setBusy] = useState(false);
+  const download = async () => {
+    if (!videoUrl) return;
+    setBusy(true);
+    try {
+      const response = await fetch(videoUrl);
+      if (!response.ok) throw new Error('Download failed.');
+      const file = await response.blob();
+      const url = URL.createObjectURL(file); const anchor = document.createElement('a');
+      anchor.href = url; anchor.download = `${(project?.title ?? 'Storypop-video').replace(/[^a-zA-Z0-9_-]/g,'-')}.mp4`;
+      document.body.appendChild(anchor); anchor.click(); anchor.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+      toast.success('Video download started');
+    } catch { toast.error('Could not download the video. Please retry.'); } finally { setBusy(false); }
   };
-
-  return (
-    <FlowShell title="Export" backTo="/editor">
-      {groups.map((g) => (
-        <section key={g.key} className="mt-5">
-          <p className="text-sm font-bold text-foreground">{g.key}</p>
-          <div className="mt-2.5 grid grid-cols-3 gap-2.5">
-            {g.options.map((o) => (
-              <button
-                key={o}
-                onClick={() => setChoices((c) => ({ ...c, [g.key]: o }))}
-                className={cn(
-                  "rounded-2xl py-3.5 text-sm font-bold transition-all",
-                  choices[g.key] === o ? "bg-primary text-primary-foreground shadow-fab" : "bg-card text-foreground shadow-card"
-                )}
-              >
-                {o}
-              </button>
-            ))}
-          </div>
-        </section>
-      ))}
-
-      {progress !== null && (
-        <div className="mt-7 rounded-2xl bg-card p-4 shadow-card">
-          <div className="flex items-center justify-between">
-            <p className="text-sm font-bold text-foreground">Exporting your video</p>
-            <p className="text-sm font-bold tabular-nums text-primary">{Math.min(100, progress)}%</p>
-          </div>
-          <ProgressBar value={Math.min(100, progress) / 100} className="mt-2.5" />
-        </div>
-      )}
-
-      <Button size="lg" fullWidth className="mt-7" onClick={exportVideo} loading={progress !== null && progress < 100}>
-        {progress === null && <Download className="h-4 w-4" />} Export Video
-      </Button>
-    </FlowShell>
-  );
+  return <FlowShell title="Export" backTo="/editor"><section className="mt-6 space-y-4 rounded-2xl bg-card p-5 shadow-card"><h1 className="font-display text-xl font-bold">Download your video</h1><p className="text-sm text-muted-foreground">Downloads the actual generated MP4 at its original quality and shape. Saved script, scene and voice changes require a new render; they do not change this existing file.</p>{!videoUrl && <p className="text-sm">No downloadable video is ready. Generate a video first.</p>}{videoError && <Button variant="outline" onClick={() => void retryVideo()}>Retry video link</Button>}<Button fullWidth loading={busy} disabled={!videoUrl} onClick={() => void download()}>Download MP4</Button><Link to="/publish" className="block text-sm font-bold text-primary">Prepare publishing details</Link></section></FlowShell>;
 }

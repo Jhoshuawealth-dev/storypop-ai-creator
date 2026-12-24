@@ -63,7 +63,7 @@ function CharacterStyle() {
           saveCharacterDraft({ styleId: style });
           navigate({ to: "/characters/generating" });
         }}>
-        Create Character
+        Review Reference
       </Button>
     </FlowShell>
   );

@@ -1,3 +1,4 @@
+import { useEditorProject } from "@/hooks/use-editor-project";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { Check, Film } from "lucide-react";
@@ -17,14 +18,15 @@ export const Route = createFileRoute("/editor/scenes")({
 });
 
 function EditorScenes() {
-  const { projects, characters } = useApp();
-  const project = projects[0];
+  const { characters } = useApp();
+  const { project, updateProject } = useEditorProject();
   const scenes = project?.scenes ?? [];
   const [selected, setSelected] = useState("");
   const [character, setCharacter] = useState("");
 
   return (
     <FlowShell title="Scenes & Character" backTo="/editor">
+      <p className="mt-4 text-sm text-muted-foreground">Changes save to your project. They require a new render to change the existing video.</p>
       <p className="mt-5 text-sm font-bold text-foreground">Scenes</p>
       {scenes.length === 0 ? (
         <EmptyState
@@ -95,7 +97,7 @@ function EditorScenes() {
         fullWidth
         className="mt-7"
         disabled={scenes.length === 0}
-        onClick={() => toast.success("Scene updated")}
+        onClick={() => { if (project && character) { updateProject(project.id, { characterId: character }); toast.success("Character choice saved. Regenerate the video to apply it."); } else toast.error("Choose a character first."); }}
       >
         Save changes
       </Button>
