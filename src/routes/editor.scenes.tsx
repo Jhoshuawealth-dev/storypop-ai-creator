@@ -26,7 +26,9 @@ function EditorScenes() {
 
   return (
     <FlowShell title="Scenes & Character" backTo="/editor">
-      <p className="mt-4 text-sm text-muted-foreground">Changes save to your project. They require a new render to change the existing video.</p>
+      <p className="mt-4 text-sm text-muted-foreground">
+        Changes save to your project. They require a new render to change the existing video.
+      </p>
       <p className="mt-5 text-sm font-bold text-foreground">Scenes</p>
       {scenes.length === 0 ? (
         <EmptyState
@@ -45,7 +47,7 @@ function EditorScenes() {
               onClick={() => setSelected(s.id)}
               className={cn(
                 "flex w-full items-center gap-3 rounded-2xl bg-card p-3 text-left shadow-card transition-all",
-                selected === s.id && "ring-2 ring-primary"
+                selected === s.id && "ring-2 ring-primary",
               )}
             >
               <Thumb
@@ -57,7 +59,9 @@ function EditorScenes() {
                 <span className="block truncate font-bold text-foreground">
                   Scene {i + 1} — {s.title}
                 </span>
-                <span className="block text-xs text-muted-foreground">{formatDuration(s.durationSeconds)}</span>
+                <span className="block text-xs text-muted-foreground">
+                  {formatDuration(s.durationSeconds)}
+                </span>
               </span>
             </button>
           ))}
@@ -78,7 +82,7 @@ function EditorScenes() {
                 name={c.name}
                 className={cn(
                   "aspect-square w-full rounded-2xl transition-all",
-                  character === c.id ? "ring-2 ring-primary" : "opacity-70"
+                  character === c.id ? "ring-2 ring-primary" : "opacity-70",
                 )}
               />
               {character === c.id && (
@@ -86,7 +90,9 @@ function EditorScenes() {
                   <Check className="h-3 w-3" strokeWidth={3} />
                 </span>
               )}
-              <span className="mt-1 block truncate text-[11px] font-semibold text-foreground">{c.name}</span>
+              <span className="mt-1 block truncate text-[11px] font-semibold text-foreground">
+                {c.name}
+              </span>
             </button>
           ))}
         </div>
@@ -97,7 +103,12 @@ function EditorScenes() {
         fullWidth
         className="mt-7"
         disabled={scenes.length === 0}
-        onClick={() => { if (project && character) { updateProject(project.id, { characterId: character }); toast.success("Character choice saved. Regenerate the video to apply it."); } else toast.error("Choose a character first."); }}
+        onClick={() => {
+          if (project && character) {
+            updateProject(project.id, { characterId: character });
+            toast.success("Character choice saved. Regenerate the video to apply it.");
+          } else toast.error("Choose a character first.");
+        }}
       >
         Save changes
       </Button>

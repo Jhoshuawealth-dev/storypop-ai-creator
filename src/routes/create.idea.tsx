@@ -1,4 +1,4 @@
-import { creationError } from "@/lib/creation-rules";
+import { spokenSeconds, scriptText, creationError } from "@/lib/creation-rules";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Sparkles } from "lucide-react";
 import { FlowShell } from "@/components/layout/app-shell";
@@ -58,7 +58,7 @@ function Idea() {
         productUrl: draft.productUrl ?? "", monetizationSafe: draft.monetizationSafe !== false,
       } });
       if (!r.ok) { toast.error(r.error); return; }
-      updateDraft({ script: r.script });
+      updateDraft({ script: r.script, duration: Math.min(600, Math.max(30, spokenSeconds(scriptText(r.script)))) });
       navigate({ to: "/create/script" });
     } catch (error) {
       toast.error(creationError(error, "Could not generate your script. Your idea is saved; please try again."));

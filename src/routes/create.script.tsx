@@ -20,7 +20,14 @@ export const Route = createFileRoute("/create/script")({
   component: ScriptScreen,
 });
 
-const refinements = ["Make Longer", "Extend (+30s)", "Make Shorter", "Make Funnier", "Make More Persuasive", "Strengthen Hook"];
+const refinements = [
+  "Make Longer",
+  "Extend (+30s)",
+  "Make Shorter",
+  "Make Funnier",
+  "Make More Persuasive",
+  "Strengthen Hook",
+];
 
 function ScriptScreen() {
   const navigate = useNavigate();
@@ -36,17 +43,34 @@ function ScriptScreen() {
     if (regenerating) return;
     setRegenerating(true);
     try {
-      const r = await write({ data: {
-        idea: draft.idea, topic: draft.topic ?? "", audience: draft.audience, tone: draft.tone,
-        platform: draft.platform, cta: draft.cta, duration: draft.duration, template: draft.template ?? "",
-        productUrl: draft.productUrl ?? "", monetizationSafe: safeOn,
-        ...(label === "Regenerate" ? {} : { instruction: label, current: draft.script }),
-      } });
-      if (!r.ok) { toast.error(r.error); return; }
-      updateDraft({ script: r.script });
+      const r = await write({
+        data: {
+          idea: draft.idea,
+          topic: draft.topic ?? "",
+          audience: draft.audience,
+          tone: draft.tone,
+          platform: draft.platform,
+          cta: draft.cta,
+          duration: draft.duration,
+          template: draft.template ?? "",
+          productUrl: draft.productUrl ?? "",
+          monetizationSafe: safeOn,
+          ...(label === "Regenerate" ? {} : { instruction: label, current: draft.script }),
+        },
+      });
+      if (!r.ok) {
+        toast.error(r.error);
+        return;
+      }
+      updateDraft({ script: r.script, duration: Math.min(600, Math.max(30, spokenSeconds(scriptText(r.script)))) });
       toast.success(label === "Regenerate" ? "New script written" : `Applied: ${label}`);
     } catch (error) {
-      toast.error(creationError(error, "Could not refine your script. Your script is unchanged; please try again."));
+      toast.error(
+        creationError(
+          error,
+          "Could not refine your script. Your script is unchanged; please try again.",
+        ),
+      );
     } finally {
       setRegenerating(false);
     }
@@ -56,8 +80,13 @@ function ScriptScreen() {
     <FlowShell title="AI Script" backTo="/create/idea">
       <ProgressBar value={3 / 7} className="mt-4" />
 
-      <p className="mt-4 text-sm font-bold text-primary">{wordsIn(scriptText(draft.script))} words · ~{spokenSeconds(scriptText(draft.script))}s spoken</p>
-      <p className="mt-1 text-xs text-muted-foreground">Edit any line below. Speaking pace varies; aim for at least 30 seconds.</p>
+      <p className="mt-4 text-sm font-bold text-primary">
+        {wordsIn(scriptText(draft.script))} words · ~{spokenSeconds(scriptText(draft.script))}s
+        spoken
+      </p>
+      <p className="mt-1 text-xs text-muted-foreground">
+        Edit any line below. Speaking pace varies; aim for at least 30 seconds.
+      </p>
       <div className="mt-5 grid grid-cols-3 gap-1 rounded-full bg-muted p-1">
         {(["script", "hook", "cta"] as const).map((t) => (
           <button
@@ -65,7 +94,7 @@ function ScriptScreen() {
             onClick={() => setTab(t)}
             className={cn(
               "h-9 rounded-full text-sm font-bold uppercase transition-all",
-              tab === t ? "bg-card text-primary shadow-card" : "text-muted-foreground"
+              tab === t ? "bg-card text-primary shadow-card" : "text-muted-foreground",
             )}
           >
             {t}
@@ -78,7 +107,8 @@ function ScriptScreen() {
           <section className="rounded-2xl bg-card p-4 shadow-card">
             <p className="text-xs font-extrabold uppercase tracking-widest text-primary">Hook</p>
             <TextArea
-              aria-label="Script hook" value={draft.script.hook}
+              aria-label="Script hook"
+              value={draft.script.hook}
               onChange={(e) => updateDraft({ script: { ...draft.script, hook: e.target.value } })}
               className="mt-2 min-h-16 border-none bg-transparent px-0 text-[17px] font-bold leading-snug focus:ring-0"
             />
@@ -87,9 +117,12 @@ function ScriptScreen() {
 
         {tab === "script" && (
           <section className="rounded-2xl bg-card p-4 shadow-card">
-            <p className="text-xs font-extrabold uppercase tracking-widest text-primary">Main Script</p>
+            <p className="text-xs font-extrabold uppercase tracking-widest text-primary">
+              Main Script
+            </p>
             <TextArea
-              aria-label="Main script" value={draft.script.body}
+              aria-label="Main script"
+              value={draft.script.body}
               onChange={(e) => updateDraft({ script: { ...draft.script, body: e.target.value } })}
               className="mt-2 min-h-40 border-none bg-transparent px-0 text-[15px] leading-relaxed focus:ring-0"
             />
@@ -98,9 +131,12 @@ function ScriptScreen() {
 
         {(tab === "script" || tab === "cta") && (
           <section className="rounded-2xl bg-card p-4 shadow-card">
-            <p className="text-xs font-extrabold uppercase tracking-widest text-primary">Call to action</p>
+            <p className="text-xs font-extrabold uppercase tracking-widest text-primary">
+              Call to action
+            </p>
             <TextArea
-              aria-label="Script call to action" value={draft.script.cta}
+              aria-label="Script call to action"
+              value={draft.script.cta}
               onChange={(e) => updateDraft({ script: { ...draft.script, cta: e.target.value } })}
               className="mt-2 min-h-16 border-none bg-transparent px-0 text-[15px] font-semibold leading-snug focus:ring-0"
             />
@@ -114,7 +150,9 @@ function ScriptScreen() {
             <ShieldCheck className="h-5 w-5 text-primary" />
             <div>
               <p className="text-sm font-bold text-foreground">Monetization &amp; Partner Safe</p>
-              <p className="text-xs text-muted-foreground">Avoids clickbait and repetition that platforms flag.</p>
+              <p className="text-xs text-muted-foreground">
+                Avoids clickbait and repetition that platforms flag.
+              </p>
             </div>
           </div>
           <button
@@ -122,13 +160,21 @@ function ScriptScreen() {
             aria-checked={safeOn}
             aria-label="Monetization-safe mode"
             onClick={() => updateDraft({ monetizationSafe: !safeOn })}
-            className={cn("relative h-7 w-12 shrink-0 rounded-full transition-colors", safeOn ? "bg-primary" : "bg-muted")}
+            className={cn(
+              "relative h-7 w-12 shrink-0 rounded-full transition-colors",
+              safeOn ? "bg-primary" : "bg-muted",
+            )}
           >
-            <span className={cn("absolute top-1 h-5 w-5 rounded-full bg-card transition-all", safeOn ? "left-6" : "left-1")} />
+            <span
+              className={cn(
+                "absolute top-1 h-5 w-5 rounded-full bg-card transition-all",
+                safeOn ? "left-6" : "left-1",
+              )}
+            />
           </button>
         </div>
-        {safeOn && (
-          issues.length === 0 ? (
+        {safeOn &&
+          (issues.length === 0 ? (
             <p className="mt-3 rounded-xl bg-primary-soft px-3 py-2 text-xs font-semibold text-primary">
               ✓ Script passes the monetization-safe check
             </p>
@@ -140,8 +186,7 @@ function ScriptScreen() {
                 </li>
               ))}
             </ul>
-          )
-        )}
+          ))}
       </section>
 
       <p className="mt-6 text-sm font-bold text-foreground">Refine with AI</p>
@@ -163,9 +208,33 @@ function ScriptScreen() {
         </button>
       </div>
 
-      <TextArea aria-label="Script instructions" className="mt-4" maxLength={2000} value={instruction} onChange={e => setInstruction(e.target.value)} placeholder="Tell AI how to change or extend your script…" />
-      <Button className="mt-2" variant="outline" loading={regenerating} disabled={!instruction.trim()} onClick={() => refine(instruction)}>Apply instructions</Button>
-      <Button size="lg" fullWidth className="mt-7" disabled={!scriptText(draft.script).trim()} onClick={() => { updateDraft({ scenes: scenesFromScript(draft.script) }); navigate({ to: "/create/scenes" }); }}>
+      <TextArea
+        aria-label="Script instructions"
+        className="mt-4"
+        maxLength={2000}
+        value={instruction}
+        onChange={(e) => setInstruction(e.target.value)}
+        placeholder="Tell AI how to change or extend your script…"
+      />
+      <Button
+        className="mt-2"
+        variant="outline"
+        loading={regenerating}
+        disabled={!instruction.trim()}
+        onClick={() => refine(instruction)}
+      >
+        Apply instructions
+      </Button>
+      <Button
+        size="lg"
+        fullWidth
+        className="mt-7"
+        disabled={!scriptText(draft.script).trim()}
+        onClick={() => {
+          updateDraft({ scenes: scenesFromScript(draft.script), duration: Math.min(600, Math.max(30, spokenSeconds(scriptText(draft.script)))) });
+          navigate({ to: "/create/scenes" });
+        }}
+      >
         Continue
       </Button>
     </FlowShell>

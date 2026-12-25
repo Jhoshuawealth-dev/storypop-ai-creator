@@ -24,7 +24,8 @@ export const deleteMyAccount = createServerFn({ method: "POST" })
           if (error) throw new Error("Could not delete your files. Please try again.");
           for (const item of items ?? []) {
             const path = `${folder}/${item.name}`;
-            if (item.id) paths.push(path); else folders.push(path);
+            if (item.id) paths.push(path);
+            else folders.push(path);
           }
           if (!items || items.length < 1000) break;
         }
@@ -64,17 +65,24 @@ export const exportMyData = createServerFn({ method: "POST" })
       sb.from("characters").select("*"),
       sb.from("posts").select("*"),
       sb.from("social_accounts").select("*"),
-      sb.from("generation_jobs").select("id, kind, status, stage, created_at, completed_at, project_id"),
+      sb
+        .from("generation_jobs")
+        .select("id, kind, status, stage, created_at, completed_at, project_id"),
       sb.from("creator_brains").select("niche,audience,tone,banned_words,guidance").maybeSingle(),
     ]);
-    const workspaces: Database['public']['Tables']['workspace_entries']['Row'][] = [];
-    for (let offset = 0; ; ) {
-      const { data: rows, error } = await sb.from('workspace_entries').select('*').order('id').range(offset, offset + 99);
-      if (error) throw new Error('Could not export your intelligence results. Please try again.');
+    const workspaces: Database["public"]["Tables"]["workspace_entries"]["Row"][] = [];
+    for (let offset = 0; ;) {
+      const { data: rows, error } = await sb
+        .from("workspace_entries")
+        .select("*")
+        .order("id")
+        .range(offset, offset + 99);
+      if (error) throw new Error("Could not export your intelligence results. Please try again.");
       if (!rows?.length) break;
-      workspaces.push(...rows); offset += rows.length;
+      workspaces.push(...rows);
+      offset += rows.length;
     }
-    if (brain.error) throw new Error('Could not export your Brain profile. Please try again.');
+    if (brain.error) throw new Error("Could not export your Brain profile. Please try again.");
     return {
       workspaces,
       brain: brain.data,

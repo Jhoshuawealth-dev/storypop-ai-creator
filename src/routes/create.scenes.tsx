@@ -24,13 +24,22 @@ function ScenePlanner() {
   const { draft, updateDraft } = useApp();
   const scenes = draft.scenes;
   const [preview, setPreview] = useState<string | null>(null);
-  const activeScene = scenes.find(s => s.id === preview);
+  const activeScene = scenes.find((s) => s.id === preview);
   const rewrite = useServerFn(regenerateScene);
-  const mutation = useMutation({ mutationFn: rewrite, onSuccess: result => {
-    if (!result.ok) { toast.error(result.error); return; }
-    updateDraft({ scenes: draft.scenes.map(s => s.id === result.scene.id ? result.scene : s) });
-    toast.success("Scene direction regenerated");
-  }, onError: error => toast.error(creationError(error)) });
+  const mutation = useMutation({
+    mutationFn: rewrite,
+    onSuccess: (result) => {
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
+      updateDraft({
+        scenes: draft.scenes.map((s) => (s.id === result.scene.id ? result.scene : s)),
+      });
+      toast.success("Scene direction regenerated");
+    },
+    onError: (error) => toast.error(creationError(error)),
+  });
   const total = scenes.reduce((sum, s) => sum + s.durationSeconds, 0);
 
   const move = (index: number, dir: -1 | 1) => {
@@ -66,7 +75,9 @@ function ScenePlanner() {
     <FlowShell title="Scene Planner" backTo="/create/script">
       <ProgressBar value={4 / 7} className="mt-4" />
       <div className="mt-5 flex items-baseline justify-between">
-        <h1 className="font-display text-2xl font-extrabold tracking-tight text-foreground">Your scenes</h1>
+        <h1 className="font-display text-2xl font-extrabold tracking-tight text-foreground">
+          Your scenes
+        </h1>
         <span className="text-sm font-bold text-primary">{formatDuration(total)} total</span>
       </div>
 
@@ -86,13 +97,23 @@ function ScenePlanner() {
                     {formatDuration(scene.durationSeconds)}
                   </span>
                 </div>
-                <p className="mt-1 text-sm leading-snug text-muted-foreground">{scene.description}</p>
+                <p className="mt-1 text-sm leading-snug text-muted-foreground">
+                  {scene.description}
+                </p>
               </div>
             </div>
             <div className="mt-3 flex items-center gap-1.5 border-t border-border pt-3">
-              <button onClick={() => setPreview(scene.id)} className="rounded-full px-3 py-1.5 text-xs font-bold text-primary">Preview scene</button>
-              <button disabled={mutation.isPending}
-                onClick={() => mutation.mutate({ data: { scene, script: scriptText(draft.script) } })}
+              <button
+                onClick={() => setPreview(scene.id)}
+                className="rounded-full px-3 py-1.5 text-xs font-bold text-primary"
+              >
+                Preview scene
+              </button>
+              <button
+                disabled={mutation.isPending}
+                onClick={() =>
+                  mutation.mutate({ data: { scene, script: scriptText(draft.script) } })
+                }
                 className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold text-primary hover:bg-primary-soft"
               >
                 <RefreshCw className="h-3.5 w-3.5" /> Regenerate
@@ -124,14 +145,38 @@ function ScenePlanner() {
         ))}
       </div>
 
-      <Dialog open={!!activeScene} onOpenChange={open => { if (!open) setPreview(null); }}>
+      <Dialog
+        open={!!activeScene}
+        onOpenChange={(open) => {
+          if (!open) setPreview(null);
+        }}
+      >
         <DialogContent className="max-h-[85vh] overflow-y-auto rounded-2xl">
           <DialogTitle>{activeScene?.title} — scene preview</DialogTitle>
-          <DialogDescription>Storyboard preview, not a generated video frame. Review the dialogue and direction before regenerating.</DialogDescription>
-          <div className="grid aspect-video place-items-center rounded-xl border-2 border-dashed border-primary-light bg-primary-soft p-5 text-center font-bold text-primary">{activeScene?.title}<br />{activeScene?.durationSeconds}s</div>
-          <h3 className="font-bold">Voiceover</h3><p className="whitespace-pre-wrap text-sm">{activeScene?.voiceover || "No dialogue assigned."}</p>
-          <h3 className="font-bold">Camera, lighting & action</h3><p className="text-sm">{activeScene?.description}</p>
-          <Button loading={mutation.isPending} onClick={() => { if (activeScene) mutation.mutate({ data: { scene: activeScene, script: scriptText(draft.script) } }); }}>Regenerate direction</Button>
+          <DialogDescription>
+            Storyboard preview, not a generated video frame. Review the dialogue and direction
+            before regenerating.
+          </DialogDescription>
+          <div className="grid aspect-video place-items-center rounded-xl border-2 border-dashed border-primary-light bg-primary-soft p-5 text-center font-bold text-primary">
+            {activeScene?.title}
+            <br />
+            {activeScene?.durationSeconds}s
+          </div>
+          <h3 className="font-bold">Voiceover</h3>
+          <p className="whitespace-pre-wrap text-sm">
+            {activeScene?.voiceover || "No dialogue assigned."}
+          </p>
+          <h3 className="font-bold">Camera, lighting & action</h3>
+          <p className="text-sm">{activeScene?.description}</p>
+          <Button
+            loading={mutation.isPending}
+            onClick={() => {
+              if (activeScene)
+                mutation.mutate({ data: { scene: activeScene, script: scriptText(draft.script) } });
+            }}
+          >
+            Regenerate direction
+          </Button>
         </DialogContent>
       </Dialog>
       <button
@@ -141,7 +186,12 @@ function ScenePlanner() {
         <Plus className="h-4 w-4" /> Add Scene
       </button>
 
-      <Button size="lg" fullWidth className="mt-6" onClick={() => navigate({ to: "/create/character" })}>
+      <Button
+        size="lg"
+        fullWidth
+        className="mt-6"
+        onClick={() => navigate({ to: "/create/character" })}
+      >
         Continue
       </Button>
     </FlowShell>

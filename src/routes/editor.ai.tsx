@@ -26,14 +26,26 @@ function AiEditor() {
   const { project, updateProject } = useEditorProject();
   const navigate = useNavigate();
   const write = useServerFn(writeScript);
-  const mutation = useMutation({ mutationFn: write, onSuccess: result => {
-    if (!result.ok) { toast.error(result.error); return; }
-    const scenes = scenesFromScript(result.script);
-    if (project) updateProject(project.id, { script: result.script, scenes });
-    updateDraft({ script: result.script, scenes, idea: project?.title ?? draft.idea, duration: Math.max(30, spokenSeconds(scriptText(result.script))) });
-    toast.success("Revised script saved. Generate again to update the video.");
-    navigate({ to: '/create/script' });
-  }, onError: error => toast.error(creationError(error)) });
+  const mutation = useMutation({
+    mutationFn: write,
+    onSuccess: (result) => {
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
+      const scenes = scenesFromScript(result.script);
+      if (project) updateProject(project.id, { script: result.script, scenes });
+      updateDraft({
+        script: result.script,
+        scenes,
+        idea: project?.title ?? draft.idea,
+        duration: Math.max(30, spokenSeconds(scriptText(result.script))),
+      });
+      toast.success("Revised script saved. Generate again to update the video.");
+      navigate({ to: "/create/script" });
+    },
+    onError: (error) => toast.error(creationError(error)),
+  });
   const [prompt, setPrompt] = useState("");
   const loading = mutation.isPending;
 
@@ -43,21 +55,41 @@ function AiEditor() {
       return;
     }
     const current = project?.script ?? draft.script;
-    if (!scriptText(current).trim()) { toast.error("Create a script first."); return; }
-    mutation.mutate({ data: { idea: project?.title ?? draft.idea, current, instruction: prompt, duration: project?.durationSeconds ?? draft.duration, audience: draft.audience, tone: draft.tone, platform: draft.platform, cta: draft.cta, monetizationSafe: draft.monetizationSafe !== false } });
+    if (!scriptText(current).trim()) {
+      toast.error("Create a script first.");
+      return;
+    }
+    mutation.mutate({
+      data: {
+        idea: project?.title ?? draft.idea,
+        current,
+        instruction: prompt,
+        duration: project?.durationSeconds ?? draft.duration,
+        audience: draft.audience,
+        tone: draft.tone,
+        platform: draft.platform,
+        cta: draft.cta,
+        monetizationSafe: draft.monetizationSafe !== false,
+      },
+    });
   };
 
   return (
     <FlowShell title="AI Editor" backTo="/editor">
       <div className="mt-4 overflow-hidden rounded-3xl shadow-card">
-        <Thumb {...(project?.thumb ? { src: project.thumb } : {})} alt="Current video" className="aspect-video w-full" />
+        <Thumb
+          {...(project?.thumb ? { src: project.thumb } : {})}
+          alt="Current video"
+          className="aspect-video w-full"
+        />
       </div>
 
       <h1 className="mt-6 font-display text-2xl font-extrabold tracking-tight text-foreground">
         Revise your script with AI
       </h1>
       <p className="mt-1.5 text-[15px] text-muted-foreground">
-        AI revises the script and storyboard. Your existing MP4 stays unchanged until you generate a new video.
+        AI revises the script and storyboard. Your existing MP4 stays unchanged until you generate a
+        new video.
       </p>
 
       <TextArea

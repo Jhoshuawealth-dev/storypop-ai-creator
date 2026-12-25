@@ -1,3 +1,4 @@
+import { useEditorProject } from "@/hooks/use-editor-project";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation } from "@tanstack/react-query";
 import { generatePostCaption } from "@/lib/editor.functions";
@@ -19,14 +20,29 @@ export const Route = createFileRoute("/editor/captions")({
 
 export function CaptionHashtagEditor({ backTo }: { backTo: string }) {
   const { draft, updatePost_Draft } = useApp();
+  const { project } = useEditorProject();
+  const [source, setSource] = useState("");
+  const sourceText =
+    source.trim() ||
+    scriptText(draft.script).trim() ||
+    (project?.script ? scriptText(project.script) : "");
   const caption = draft.post.description;
   const cta = draft.post.cta;
   const [tags, setTags] = useState(draft.post.hashtags.join(" "));
   const generate = useServerFn(generatePostCaption);
-  const mutation = useMutation({ mutationFn: generate, onSuccess: data => {
-    if (!data.ok) { toast.error(data.error); return; }
-    updatePost_Draft(data.result); setTags(data.result.hashtags.join(" ")); toast.success("Caption generated with AI");
-  }, onError: error => toast.error(creationError(error)) });
+  const mutation = useMutation({
+    mutationFn: generate,
+    onSuccess: (data) => {
+      if (!data.ok) {
+        toast.error(data.error);
+        return;
+      }
+      updatePost_Draft(data.result);
+      setTags(data.result.hashtags.join(" "));
+      toast.success("Caption generated with AI");
+    },
+    onError: (error) => toast.error(creationError(error)),
+  });
   const busy = mutation.isPending;
 
   const setCaption = (value: string) => updatePost_Draft({ description: value });
@@ -42,8 +58,11 @@ export function CaptionHashtagEditor({ backTo }: { backTo: string }) {
   };
 
   const regenerate = () => {
-    const text = scriptText(draft.script);
-    if (!text.trim()) { toast.error("Add a script first so AI can write an accurate caption."); return; }
+    const text = sourceText;
+    if (!text.trim()) {
+      toast.error("Add a script first so AI can write an accurate caption.");
+      return;
+    }
     mutation.mutate({ data: { script: text, platform: draft.platform } });
   };
 
@@ -55,9 +74,27 @@ export function CaptionHashtagEditor({ backTo }: { backTo: string }) {
   return (
     <FlowShell title="Caption & Hashtags" backTo={backTo}>
       <section className="mt-5 rounded-2xl bg-card p-4 shadow-card">
+        <p className="text-sm font-bold">Script or video description for AI</p>
+        <p className="mt-1 text-xs text-muted-foreground">
+          Uses your current script or selected project. You can supply different source text below.
+        </p>
+        <TextArea
+          aria-label="Caption source"
+          className="mt-2"
+          maxLength={12000}
+          value={source}
+          onChange={(e) => setSource(e.target.value)}
+          placeholder="Paste your script or describe the video…"
+        />
+      </section>
+      <section className="mt-5 rounded-2xl bg-card p-4 shadow-card">
         <div className="flex items-center justify-between">
           <p className="text-xs font-extrabold uppercase tracking-widest text-primary">Caption</p>
-          <button onClick={() => copy(caption, "Caption")} aria-label="Copy caption" className="text-muted-foreground hover:text-primary">
+          <button
+            onClick={() => copy(caption, "Caption")}
+            aria-label="Copy caption"
+            className="text-muted-foreground hover:text-primary"
+          >
             <Copy className="h-4 w-4" />
           </button>
         </div>
@@ -72,7 +109,11 @@ export function CaptionHashtagEditor({ backTo }: { backTo: string }) {
       <section className="mt-3 rounded-2xl bg-card p-4 shadow-card">
         <div className="flex items-center justify-between">
           <p className="text-xs font-extrabold uppercase tracking-widest text-primary">Hashtags</p>
-          <button onClick={() => copy(tags, "Hashtags")} aria-label="Copy hashtags" className="text-muted-foreground hover:text-primary">
+          <button
+            onClick={() => copy(tags, "Hashtags")}
+            aria-label="Copy hashtags"
+            className="text-muted-foreground hover:text-primary"
+          >
             <Copy className="h-4 w-4" />
           </button>
         </div>
@@ -86,8 +127,14 @@ export function CaptionHashtagEditor({ backTo }: { backTo: string }) {
 
       <section className="mt-3 rounded-2xl bg-card p-4 shadow-card">
         <div className="flex items-center justify-between">
-          <p className="text-xs font-extrabold uppercase tracking-widest text-primary">Call to action</p>
-          <button onClick={() => copy(cta, "CTA")} aria-label="Copy call to action" className="text-muted-foreground hover:text-primary">
+          <p className="text-xs font-extrabold uppercase tracking-widest text-primary">
+            Call to action
+          </p>
+          <button
+            onClick={() => copy(cta, "CTA")}
+            aria-label="Copy call to action"
+            className="text-muted-foreground hover:text-primary"
+          >
             <Copy className="h-4 w-4" />
           </button>
         </div>
@@ -100,7 +147,10 @@ export function CaptionHashtagEditor({ backTo }: { backTo: string }) {
       </section>
 
       <div className="mt-5 grid grid-cols-2 gap-3">
-        <Button variant="outline" onClick={() => copy(`${caption}\n\n${tags}\n\n${cta}`, "Everything")}>
+        <Button
+          variant="outline"
+          onClick={() => copy(`${caption}\n\n${tags}\n\n${cta}`, "Everything")}
+        >
           <Copy className="h-4 w-4" /> Copy all
         </Button>
         <Button variant="outline" onClick={regenerate} loading={busy}>
