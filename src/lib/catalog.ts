@@ -26,6 +26,8 @@ export interface Project {
   characterId?: string;
   voiceId?: string;
   audioSettings?: { voiceVolume: number };
+  origin?: "storypop" | "manual" | "unknown";
+  subtitleSrt?: string;
 }
 
 export interface Character {
@@ -44,6 +46,7 @@ export interface Scene {
   durationSeconds: number;
   description: string;
   voiceover?: string;
+  brollPath?: string;
 }
 
 export interface Voice {
@@ -78,6 +81,7 @@ export interface ScheduledPost {
   hashtags?: string[];
   cta?: string;
   delivery?: 'manual' | 'api';
+  origin?: 'storypop' | 'manual' | 'unknown';
   thumb?: string;
   /** Results the creator logs from the platform (views, likes, comments, shares). */
   stats?: { views: number; likes: number; comments: number; shares: number };

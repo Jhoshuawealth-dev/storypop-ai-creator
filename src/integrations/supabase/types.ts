@@ -371,6 +371,96 @@ export type Database = {
         }
         Relationships: []
       }
+      studio_media: {
+        Row: {
+          created_at: string
+          error: string | null
+          id: string
+          item_key: string
+          kind: string
+          output_path: string | null
+          prompt: string
+          request: Json | null
+          settings: NonNullable<Json>
+          status: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          error?: string | null
+          id?: string
+          item_key: string
+          kind: string
+          output_path?: string | null
+          prompt?: string
+          request?: Json | null
+          settings?: NonNullable<Json>
+          status?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          error?: string | null
+          id?: string
+          item_key?: string
+          kind?: string
+          output_path?: string | null
+          prompt?: string
+          request?: Json | null
+          settings?: NonNullable<Json>
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "studio_media_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      studio_results: {
+        Row: {
+          action: string
+          created_at: string
+          id: string
+          input: NonNullable<Json>
+          item_key: string
+          result: NonNullable<Json>
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          created_at?: string
+          id?: string
+          input: NonNullable<Json>
+          item_key: string
+          result: NonNullable<Json>
+          user_id: string
+        }
+        Update: {
+          action?: string
+          created_at?: string
+          id?: string
+          input?: NonNullable<Json>
+          item_key?: string
+          result?: NonNullable<Json>
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "studio_results_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_library: {
         Row: {
           applied_mutations: NonNullable<Json>

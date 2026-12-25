@@ -1,12 +1,12 @@
 # Roadmap
-- [x] Selected security fixes: worker replay protection, private avatar replacement, script instruction separation, and owner-bound references
-- [ ] Selected plan/allowance findings — waiting for permission to end the intentional testing unlock
-- [ ] Selected affiliate website restriction — waiting for approved websites or permission to remove automatic website fetching
-- [x] Batch 1: truthful generation errors, 30-second minimum scripts, extension controls, scene previews and AI regeneration
-- [x] Batch 2: real caption AI and export; saved editor changes; truthful photo-character flow
-- [x] Batch 3: owner-private saved AI workspaces, Brain context, pattern analysis, variants and approval-first draft pipelines
-- [x] Verified signed-in script generation, scene preview/regeneration, live AI captions, saved/reloaded community analysis and all workspace pages; 27 tests pass
-- [ ] Live MP4 download and new-media rendering verification — waiting on a funded fal.ai render
-- [ ] Live fal.ai video/clip tests — waiting on funded media balance
-- [ ] Social posting/live metrics — waiting on approved developer apps
-- [ ] Payments and restore plan locks — deferred until testing
+- [ ] 1–4: persistent real video previews, private per-scene fal.ai B-roll, three hooks, saved brand/presenter reuse
+- [ ] 5: low-resolution draft B-roll previews and editable script translations with honest voice-language support
+- [ ] 6–9: explained clip quality scores, headlines/caption styles/SRT, actual ratio exports, transcript cuts and B-roll sequence exports
+- [ ] 10–12: title/cover assessments, visual calendar and platform repurpose packs, publishing readiness and evidence-based time guidance
+- [ ] 13–14: winner variations and accurate output-source tagging
+- [ ] Verify all new actions, access rules, tests and build
+- [ ] Full live media tests — requires user-approved paid generation
+- [ ] Selected plan/allowance findings — waiting for permission to end testing unlock
+- [ ] Selected affiliate restriction — waiting for approved websites or permission to remove fetching
+- [ ] Social posting/live metrics — waiting for approved developer apps
+- [ ] Payments and plan locks — deferred until testing

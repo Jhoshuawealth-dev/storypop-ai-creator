@@ -71,6 +71,13 @@
       "when": 1798157788716,
       "tag": "0009_bind_project_and_post_references_to_owners",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798159466480,
+      "tag": "0010_creator_studio_media_and_results",
+      "breakpoints": true
     }
   ]
 }

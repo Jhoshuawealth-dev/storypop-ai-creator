@@ -41,6 +41,6 @@ export function isFalQueueUrl(raw: string): boolean {
   try {
     const url = new URL(raw);
     return url.origin === 'https://queue.fal.run' && !url.username && !url.password &&
-      /^\/(fal-ai\/kokoro|heygen\/avatar-6|fal-ai\/whisper|fal-ai\/workflow-utilities)\/requests\/[a-zA-Z0-9_-]+(\/status|\/cancel)?$/.test(url.pathname);
+      /^\/(fal-ai\/kokoro|heygen\/avatar-6|fal-ai\/whisper|fal-ai\/workflow-utilities|fal-ai\/ffmpeg-api|minimax\/h3-max-turbo)\/requests\/[a-zA-Z0-9_-]+(\/status|\/cancel)?$/.test(url.pathname);
   } catch { return false; }
 }
