@@ -285,7 +285,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         if (cancelled || profileIdentity.current !== userId) return;
         let avatarUrl = profile?.avatar_url ?? "";
         if (avatarUrl.startsWith("storage:")) {
-          const { data: signed } = await supabase.storage.from("avatars").createSignedUrl(avatarUrl.slice(8), 60 * 60 * 24 * 7);
+          const { data: signed } = await supabase.storage.from("avatars").createSignedUrl(avatarUrl.slice(8), 300);
           avatarUrl = signed?.signedUrl ?? "";
         }
         if (cancelled || profileIdentity.current !== userId) return;

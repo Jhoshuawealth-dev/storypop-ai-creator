@@ -1,4 +1,5 @@
 import { streamResponse, GatewayError } from "@lovable.dev/ai-gateway";
+import type { ResponsesInputItem } from "@lovable.dev/ai-gateway";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 export async function brainContext(sb: SupabaseClient<Database>, userId: string) {
@@ -12,7 +13,7 @@ export async function brainContext(sb: SupabaseClient<Database>, userId: string)
     ? `Creator preferences (follow these, never repeat words to avoid): ${JSON.stringify(data)}`
     : "";
 }
-export async function creatorJson(prompt: string): Promise<unknown> {
+export async function creatorJson(prompt: string | ResponsesInputItem[]): Promise<unknown> {
   let text = "";
   let completed = false;
   const stream = await streamResponse({

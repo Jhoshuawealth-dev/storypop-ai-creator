@@ -64,6 +64,13 @@
       "when": 1798034275301,
       "tag": "0008_creator_intelligence_workspaces",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798157788716,
+      "tag": "0009_bind_project_and_post_references_to_owners",
+      "breakpoints": true
     }
   ]
 }

@@ -8,6 +8,7 @@ import { pageHead } from "@/lib/seo";
 import { Avatar } from "@/components/ui/avatar";
 import { useApp } from "@/lib/store";
 import { supabase } from "@/integrations/supabase/client";
+import { replaceAvatar } from "@/lib/avatar-storage";
 
 export const Route = createFileRoute("/settings/profile")({
   head: pageHead("Profile Settings", "Update your Storypop AI profile details."),
@@ -40,16 +41,7 @@ function AccountSettings() {
     try {
       const { data: auth } = await supabase.auth.getUser();
       if (!auth.user) throw new Error("Please sign in to change your photo.");
-      const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
-      const path = `${auth.user.id}/avatar-${Date.now()}.${ext}`;
-      const { error: upErr } = await supabase.storage.from("avatars").upload(path, file, { upsert: true, contentType: file.type });
-      if (upErr) throw upErr;
-      const { error: dbErr } = await supabase
-        .from("profiles")
-        .upsert({ id: auth.user.id, avatar_url: `storage:${path}`, updated_at: new Date().toISOString() });
-      if (dbErr) throw dbErr;
-      const { data: signed } = await supabase.storage.from("avatars").createSignedUrl(path, 60 * 60 * 24 * 7);
-      const url = signed?.signedUrl ?? "";
+      const url = await replaceAvatar(supabase, auth.user.id, file);
       setPhoto(url);
       updateUser({ avatar: url });
       toast.success("Profile photo saved");

@@ -1,4 +1,7 @@
 # Roadmap
+- [x] Selected security fixes: worker replay protection, private avatar replacement, script instruction separation, and owner-bound references
+- [ ] Selected plan/allowance findings — waiting for permission to end the intentional testing unlock
+- [ ] Selected affiliate website restriction — waiting for approved websites or permission to remove automatic website fetching
 - [x] Batch 1: truthful generation errors, 30-second minimum scripts, extension controls, scene previews and AI regeneration
 - [x] Batch 2: real caption AI and export; saved editor changes; truthful photo-character flow
 - [x] Batch 3: owner-private saved AI workspaces, Brain context, pattern analysis, variants and approval-first draft pipelines
