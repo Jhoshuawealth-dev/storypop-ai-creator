@@ -55,6 +55,7 @@ export interface PostMeta {
 }
 
 export interface CreateDraft {
+  studioId?: string;
   idea: string;
   topic?: string;
   mode?: "idea" | "product" | "template";
@@ -217,6 +218,38 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<PersistedState>(defaultState);
   const [hydrated, setHydrated] = useState(false);
   const [draft, setDraft] = useState<CreateDraft>(defaultDraft);
+  const [draftOwner, setDraftOwner] = useState<string | null>(null);
+  useEffect(() => {
+    let stopped = false; let identity: string | null = null; let unsubscribe: (()=>void) | undefined;
+    void import("@/integrations/supabase/client").then(({supabase})=>{
+      if(stopped)return;
+      const {data}=supabase.auth.onAuthStateChange((event,session)=>{
+        if(!['INITIAL_SESSION','SIGNED_IN','SIGNED_OUT'].includes(event))return;
+        const id=session?.user.id??null;if(id===identity&&event!=='INITIAL_SESSION')return;
+        identity=id;setDraftOwner(null);
+        if(!id){setDraft(defaultDraft);return;}
+        setTimeout(()=>void (async()=>{
+          const {data:row,error}=await supabase.from('studio_drafts').select('draft').eq('user_id',id).maybeSingle();
+          if(stopped||identity!==id)return;
+          if(error){toast.error('Could not restore your active draft. Retry signing in before editing.');return;}
+          const saved=row?.draft && typeof row.draft==='object'&&!Array.isArray(row.draft)?row.draft as unknown as Partial<CreateDraft>:{};
+          setDraft({...defaultDraft,...saved,post:{...emptyPost,...saved.post},studioId:saved.studioId??crypto.randomUUID()});setDraftOwner(id);
+        })(),0);
+      });unsubscribe=()=>data.subscription.unsubscribe();
+    });
+    return ()=>{stopped=true;unsubscribe?.();};
+  },[]);
+  useEffect(()=>{
+    if(!draftOwner)return;
+    let stopped=false;
+    const timer=setTimeout(()=>void import("@/integrations/supabase/client").then(async({supabase})=>{
+      const {data:session}=await supabase.auth.getSession();
+      if(stopped||session.session?.user.id!==draftOwner)return;
+      const {error}=await supabase.from('studio_drafts').upsert({user_id:draftOwner,draft:JSON.parse(JSON.stringify(draft)),updated_at:new Date().toISOString()});
+      if(error&&!stopped)toast.error('Your active draft could not be saved. Keep this page open and retry.');
+    }),700);
+    return ()=>{stopped=true;clearTimeout(timer);};
+  },[draft,draftOwner]);
   const librarySync = useRef<LibrarySync | null>(null);
   const profileIdentity = useRef<string | null>(null);
   const [syncStatus, setSyncStatus] = useState<SyncStatus>('signed-out');
@@ -525,7 +558,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setDraft((prev) => ({ ...prev, post: { ...prev.post, ...patch } }));
   }, []);
 
-  const resetDraft = useCallback(() => setDraft({ ...defaultDraft, post: { ...emptyPost } }), []);
+  const resetDraft = useCallback(() => setDraft({ ...defaultDraft, studioId: crypto.randomUUID(), post: { ...emptyPost } }), []);
 
   const planName = state.subscription.planId
     ? (plans.find((p) => p.id === state.subscription.planId)?.name ?? "Free")

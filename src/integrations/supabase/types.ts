@@ -371,6 +371,33 @@ export type Database = {
         }
         Relationships: []
       }
+      studio_drafts: {
+        Row: {
+          draft: NonNullable<Json>
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          draft: NonNullable<Json>
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          draft?: NonNullable<Json>
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "studio_drafts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       studio_media: {
         Row: {
           created_at: string

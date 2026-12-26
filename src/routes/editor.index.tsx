@@ -1,3 +1,4 @@
+import { MediaPanel } from "@/components/studio/media-panel";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { FlowShell } from "@/components/layout/app-shell";
@@ -81,12 +82,14 @@ function Editor() {
           Redo scene edit
         </Button>
       </div>
+      {project?.videoPath && <><h2 className="mt-5 font-bold">Transcript-based cut</h2><p className="mt-1 text-xs text-muted-foreground">Use the timed subtitles to choose a range, then render a real trimmed MP4 below. Rewriting script words requires a new voice render.</p><MediaPanel kind="trim" itemKey={`${project.id}:trim`} sourcePath={project.videoPath} duration={Math.min(600,project.durationSeconds)} /></>}
       <h1 className="mt-6 font-display text-xl font-bold">Storyboard</h1>
       {scenes.map((scene, i) => (
         <section key={scene.id} className="mt-3 rounded-2xl bg-card p-4 shadow-card">
           <h2 className="font-bold">
             {i + 1}. {scene.title}
           </h2>
+          <MediaPanel itemKey={`${project?.id??'editor'}:${scene.id}`} initialPrompt={scene.description} duration={scene.durationSeconds} onUse={path=>change(scenes.map(s=>s.id===scene.id?{...s,brollPath:path}:s))} />
           <TextArea
             aria-label={`Scene ${i + 1} direction`}
             className="mt-2"

@@ -1,3 +1,6 @@
+import { StudioActionPanel } from "@/components/studio/action-panel";
+import { MediaPanel } from "@/components/studio/media-panel";
+import { SubtitleStudio } from "@/components/studio/subtitle-studio";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState } from "react";
@@ -188,17 +191,20 @@ function VideoClipper() {
               {job.clips.map((c, i) => (
                 <div key={c.path} className="overflow-hidden rounded-2xl bg-card shadow-card">
                   {c.videoUrl ? (
-                    <video src={c.videoUrl} poster={c.thumbnailUrl ?? undefined} controls playsInline className="aspect-[9/16] w-full bg-primary-deep object-contain" />
+                    <video src={c.videoUrl} poster={c.thumbnailUrl ?? undefined} controls playsInline preload="none" className="aspect-[9/16] w-full bg-primary-deep object-contain" />
                   ) : (
                     <div className="flex aspect-[9/16] items-center justify-center bg-primary-deep"><Film className="h-8 w-8 text-primary-foreground" /></div>
                   )}
                   <div className="space-y-2 p-3">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-extrabold text-primary-foreground">{c.score}% viral</span>
+                      <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-extrabold text-primary-foreground">{Math.min(99,Math.max(0,Math.round(c.score)))}/99 editorial</span>
                       <span className="text-xs text-muted-foreground">{fmt(c.start)} – {fmt(c.end)}</span>
                     </div>
                     <p className="text-sm font-bold text-foreground">{c.title || `Clip ${i + 1}`}</p>
                     {c.quote && <p className="line-clamp-2 text-xs italic text-muted-foreground">“{c.quote}”</p>}
+                    <StudioActionPanel actions={['clip-score','headlines']} itemKey={c.path} source={`${c.title}. ${c.quote??''}`} context="Assess only the supplied excerpt; you have not watched the full clip." />
+                    <MediaPanel kind="resize" itemKey={`${c.path}:resize`} sourcePath={c.path} duration={c.end-c.start} />
+                    <SubtitleStudio source={c.quote??c.title} duration={c.end-c.start} videoUrl={c.videoUrl} itemKey={c.path} />
                     <ClipPublish title={c.title || `Clip ${i + 1}`} quote={c.quote ?? ""} videoUrl={c.videoUrl ?? null} />
                     <div className="flex gap-2">
                       {c.videoUrl && (

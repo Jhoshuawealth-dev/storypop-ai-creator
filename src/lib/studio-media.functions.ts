@@ -21,7 +21,7 @@ export const startStudioMedia=createServerFn({method:'POST'}).middleware([requir
    const urls:string[]=[];
    for(const path of paths){ const {data:s,error:e}=await admin.storage.from('generated-videos').createSignedUrl(path,86400);if(e||!s)throw new Error('Could not read the saved clip.');urls.push(s.signedUrl); }
    if(data.kind==='resize'){const [width,height]=ratios[data.ratio];model='fal-ai/workflow-utilities/scale-video';input={video_url:urls[0],width,height,mode:data.mode};}
-   if(data.kind==='trim'){model='fal-ai/workflow-utilities/trim-video';input={video_url:urls[0],start:data.start,end:data.start+data.duration};}
+   if(data.kind==='trim'){model='fal-ai/workflow-utilities/trim-video';input={video_url:urls[0],start_time:data.start,end_time:data.start+data.duration};}
    if(data.kind==='compose'){model='fal-ai/ffmpeg-api/compose';let time=0;input={tracks:[{id:'visual',type:'video',keyframes:urls.map((url,i)=>{const d=(data.durations[i]??5)*1000;const key={url,timestamp:time,duration:d};time+=d;return key;})}]};}
   }
   submitted=true;

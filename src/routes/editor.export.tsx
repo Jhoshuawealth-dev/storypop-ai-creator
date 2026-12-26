@@ -1,3 +1,4 @@
+import { MediaPanel } from "@/components/studio/media-panel";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -57,6 +58,8 @@ function ExportScreen() {
           Prepare publishing details
         </Link>
       </section>
+      {project?.videoPath && <MediaPanel kind="resize" itemKey={`${project.id}:resize`} sourcePath={project.videoPath} duration={project.durationSeconds} />}
+      {project?.scenes?.filter(s=>s.brollPath).length && project.scenes.filter(s=>s.brollPath).length>=2 ? <MediaPanel kind="compose" itemKey={`${project.id}:sequence`} paths={project.scenes.flatMap(s=>s.brollPath?[s.brollPath]:[])} durations={project.scenes.filter(s=>s.brollPath).map(s=>Math.min(15,s.durationSeconds))} /> : null}
     </FlowShell>
   );
 }

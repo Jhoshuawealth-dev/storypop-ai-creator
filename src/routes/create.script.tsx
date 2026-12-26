@@ -1,3 +1,4 @@
+import { StudioActionPanel } from "@/components/studio/action-panel";
 import { scenesFromScript, spokenSeconds, scriptText, wordsIn } from "@/lib/creation-rules";
 import { creationError } from "@/lib/creation-rules";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
@@ -189,6 +190,7 @@ function ScriptScreen() {
           ))}
       </section>
 
+      <StudioActionPanel actions={['hooks','translate']} itemKey={`script:${draft.studioId??'active'}`} source={JSON.stringify(draft.script)} onApply={(v,action)=>{updateDraft({script:action==='hooks'?{...draft.script,hook:v.hook}:{hook:v.hook,body:v.body,cta:v.cta}});toast.success(action==='hooks'?'Hook applied':'Translated script applied. Review voice language before rendering.');}} />
       <p className="mt-6 text-sm font-bold text-foreground">Refine with AI</p>
       <div className="mt-2.5 flex flex-wrap gap-2">
         {refinements.map((r) => (

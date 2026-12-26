@@ -1,3 +1,5 @@
+import { StudioActionPanel } from "@/components/studio/action-panel";
+import { useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { z } from "zod";
 import { AppShell } from "@/components/layout/app-shell";
@@ -13,6 +15,7 @@ export const Route = createFileRoute("/tools/thumbnail-creator")({
 
 function ThumbnailStudio() {
   const { project: projectId } = Route.useSearch();
+  const [coverBrief,setCoverBrief]=useState("");
   const { projects, updateProject } = useApp();
   const navigate = useNavigate();
   const project = projectId ? projects.find((p) => p.id === projectId) : undefined;
@@ -41,6 +44,8 @@ function ThumbnailStudio() {
           </select>
         </label>
       )}
+      <label className="mt-4 block text-sm font-semibold">Describe your cover for feedback<textarea aria-label="Cover description" maxLength={2000} value={coverBrief} onChange={e=>setCoverBrief(e.target.value)} placeholder="Text on the cover, subject, contrast and composition…" className="mt-1 min-h-20 w-full rounded-xl border border-border bg-background p-3" /></label>
+      <StudioActionPanel actions={['title-cover']} itemKey={`thumbnail:${project?.id??'new'}`} source={JSON.stringify({title:project?.title??'',hook:project?.script?.hook??'',coverDescription:coverBrief})} context="Evaluate the creator's description only; no image pixels are provided. Do not pretend to inspect the image." onApply={v=>{if(project)updateProject(project.id,{title:v.title});setCoverBrief(v.cover);}} />
       <ThumbnailEditor
         key={project?.id ?? "new"}
         initialImage={project?.thumb ?? null}

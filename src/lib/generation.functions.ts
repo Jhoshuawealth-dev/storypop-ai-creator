@@ -107,7 +107,7 @@ export const getGenerationJob = createServerFn({ method: "POST" })
     }
     const { data: job, error } = await context.supabase
       .from("generation_jobs")
-      .select("id,status,progress,stage,error,output_path,thumbnail_path,created_at")
+      .select("id,project_id,status,progress,stage,error,output_path,thumbnail_path,created_at")
       .eq("id", data.jobId)
       .eq("user_id", context.userId)
       .maybeSingle();

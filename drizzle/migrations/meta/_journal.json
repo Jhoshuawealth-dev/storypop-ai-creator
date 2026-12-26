@@ -78,6 +78,13 @@
       "when": 1798159466480,
       "tag": "0010_creator_studio_media_and_results",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798246055841,
+      "tag": "0011_persist_active_creator_drafts",
+      "breakpoints": true
     }
   ]
 }

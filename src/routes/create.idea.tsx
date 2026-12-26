@@ -40,7 +40,7 @@ const examples = [
 
 function Idea() {
   const navigate = useNavigate();
-  const { draft, updateDraft } = useApp();
+  const { draft, updateDraft, preferences, characters } = useApp();
   const { mode = "idea" } = Route.useSearch();
   const [loading, setLoading] = useState(false);
 
@@ -77,6 +77,12 @@ function Idea() {
         Describe your idea in your own words. AI handles the rest.
       </p>
 
+      <section className="mt-4 space-y-3 rounded-2xl bg-card p-4 shadow-card">
+        <h2 className="font-bold">Reuse your creator setup</h2>
+        <p className="text-xs text-muted-foreground">Use saved Brand Kit tone, audience and niche; select the same photo presenter for a consistent series.</p>
+        <Button variant="outline" onClick={()=>updateDraft({tone:String(preferences['brand.tone']??draft.tone),audience:String(preferences['brand.audience']??draft.audience),topic:String(preferences['brand.niche']??draft.topic??'')})}>Use saved Brand Kit</Button>
+        {characters.length>0 && <label className="block text-sm font-semibold">Saved presenter<select aria-label="Saved presenter" className="mt-1 w-full rounded-xl border border-border bg-background p-2" value={draft.characterId} onChange={e=>updateDraft({characterId:e.target.value})}><option value="">Choose a presenter</option>{characters.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>}
+      </section>
       <div className="mt-6 space-y-4">
         {mode === "product" && (
           <div className="rounded-2xl bg-primary-soft p-4">

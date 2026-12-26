@@ -1,3 +1,4 @@
+import { MediaPanel } from "@/components/studio/media-panel";
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation } from "@tanstack/react-query";
@@ -24,6 +25,7 @@ function ScenePlanner() {
   const { draft, updateDraft } = useApp();
   const scenes = draft.scenes;
   const [preview, setPreview] = useState<string | null>(null);
+  const renderKey = draft.studioId ?? "active-draft";
   const activeScene = scenes.find((s) => s.id === preview);
   const rewrite = useServerFn(regenerateScene);
   const mutation = useMutation({
@@ -154,14 +156,14 @@ function ScenePlanner() {
         <DialogContent className="max-h-[85vh] overflow-y-auto rounded-2xl">
           <DialogTitle>{activeScene?.title} — scene preview</DialogTitle>
           <DialogDescription>
-            Storyboard preview, not a generated video frame. Review the dialogue and direction
-            before regenerating.
+            Review your scene direction below, then generate real B-roll footage to play. A script alone has no rendered video.
           </DialogDescription>
           <div className="grid aspect-video place-items-center rounded-xl border-2 border-dashed border-primary-light bg-primary-soft p-5 text-center font-bold text-primary">
             {activeScene?.title}
             <br />
             {activeScene?.durationSeconds}s
           </div>
+          {activeScene && <MediaPanel key={activeScene.id} itemKey={`${renderKey}:${activeScene.id}`} initialPrompt={activeScene.description} duration={activeScene.durationSeconds} ratio={draft.ratio} onUse={path=>{updateDraft({scenes:draft.scenes.map(s=>s.id===activeScene.id?{...s,brollPath:path}:s)});toast.success("B-roll attached to scene");}} />}
           <h3 className="font-bold">Voiceover</h3>
           <p className="whitespace-pre-wrap text-sm">
             {activeScene?.voiceover || "No dialogue assigned."}
@@ -186,6 +188,7 @@ function ScenePlanner() {
         <Plus className="h-4 w-4" /> Add Scene
       </button>
 
+      {scenes.filter(s=>s.brollPath).length>=2 && <MediaPanel kind="compose" itemKey={`${renderKey}:sequence`} paths={scenes.flatMap(s=>s.brollPath?[s.brollPath]:[])} durations={scenes.filter(s=>s.brollPath).map(s=>Math.min(15,Math.max(2,s.durationSeconds)))} />}
       <Button
         size="lg"
         fullWidth

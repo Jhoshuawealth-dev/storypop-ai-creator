@@ -1,3 +1,4 @@
+import { SubtitleStudio } from "@/components/studio/subtitle-studio";
 import { useEditorProject } from "@/hooks/use-editor-project";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation } from "@tanstack/react-query";
@@ -20,7 +21,7 @@ export const Route = createFileRoute("/editor/captions")({
 
 export function CaptionHashtagEditor({ backTo }: { backTo: string }) {
   const { draft, updatePost_Draft } = useApp();
-  const { project } = useEditorProject();
+  const { project, videoUrl, updateProject } = useEditorProject();
   const [source, setSource] = useState("");
   const sourceText =
     source.trim() ||
@@ -73,6 +74,7 @@ export function CaptionHashtagEditor({ backTo }: { backTo: string }) {
 
   return (
     <FlowShell title="Caption & Hashtags" backTo={backTo}>
+      <SubtitleStudio source={sourceText} duration={project?.durationSeconds??draft.duration} videoUrl={videoUrl} itemKey={project?.id??draft.studioId??'active'} onSave={srt=>{if(project)updateProject(project.id,{subtitleSrt:srt});toast.success('Subtitle file prepared');}} />
       <section className="mt-5 rounded-2xl bg-card p-4 shadow-card">
         <p className="text-sm font-bold">Script or video description for AI</p>
         <p className="mt-1 text-xs text-muted-foreground">
