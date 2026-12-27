@@ -37,6 +37,9 @@ export const deleteMyAccount = createServerFn({ method: "POST" })
     }
 
     // Remove app rows (children first).
+    await supabaseAdmin.from("studio_media").delete().eq("user_id", userId);
+    await supabaseAdmin.from("studio_results").delete().eq("user_id", userId);
+    await supabaseAdmin.from("studio_drafts").delete().eq("user_id", userId);
     await supabaseAdmin.from("workspace_entries").delete().eq("user_id", userId);
     await supabaseAdmin.from("creator_brains").delete().eq("user_id", userId);
     await supabaseAdmin.from("posts").delete().eq("user_id", userId);
@@ -83,7 +86,13 @@ export const exportMyData = createServerFn({ method: "POST" })
       offset += rows.length;
     }
     if (brain.error) throw new Error("Could not export your Brain profile. Please try again.");
+    const studioMedia: Database["public"]["Tables"]["studio_media"]["Row"][]=[];
+    const studioResults: Database["public"]["Tables"]["studio_results"]["Row"][]=[];
+    for(let offset=0;;){const {data:rows,error}=await sb.from('studio_media').select('*').eq('user_id',context.userId).order('id').range(offset,offset+99);if(error)throw new Error('Could not export media history.');if(!rows?.length)break;studioMedia.push(...rows);offset+=rows.length;}
+    for(let offset=0;;){const {data:rows,error}=await sb.from('studio_results').select('*').eq('user_id',context.userId).order('id').range(offset,offset+99);if(error)throw new Error('Could not export creative results.');if(!rows?.length)break;studioResults.push(...rows);offset+=rows.length;}
+    const {data:studioDraft,error:draftError}=await sb.from('studio_drafts').select('draft').eq('user_id',context.userId).maybeSingle();if(draftError)throw new Error('Could not export creation draft.');
     return {
+      studioMedia,studioResults,studioDraft:studioDraft?.draft??null,
       workspaces,
       brain: brain.data,
       profile: profile.data,

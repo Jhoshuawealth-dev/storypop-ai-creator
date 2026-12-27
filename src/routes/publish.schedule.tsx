@@ -20,7 +20,7 @@ function todayISO() {
 
 function PublishSchedule() {
   const navigate = useNavigate();
-  const { draft, addPost, addNotification, socialAccounts } = useApp();
+  const { draft, addPost, addNotification, socialAccounts, projects } = useApp();
   const [mode, setMode] = useState<"now" | "later">("now");
   const [date, setDate] = useState(todayISO());
   const [time, setTime] = useState("18:00");
@@ -48,7 +48,8 @@ function PublishSchedule() {
       }
     }
     for (const account of accounts) {
-      addPost(manualPost(account, draft.post, mode === 'now' ? todayISO() : date, mode === 'now' ? new Date().toTimeString().slice(0, 5) : time, mode === 'later'));
+      const project=projects.find(p=>p.script?.hook===draft.script.hook&&p.script?.body===draft.script.body);
+      addPost({...manualPost(account, draft.post, mode === 'now' ? todayISO() : date, mode === 'now' ? new Date().toTimeString().slice(0, 5) : time, mode === 'later'),...(project?{projectId:project.id,origin:project.origin??'unknown' as const}:{origin:'unknown' as const})});
     }
 
     addNotification({

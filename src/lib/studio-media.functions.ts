@@ -35,7 +35,7 @@ export const loadStudioMedia=createServerFn({method:'POST'}).middleware([require
  const {data:rows,error}=await context.supabase.from('studio_media').select('*').eq('user_id',context.userId).eq('item_key',data.itemKey).order('created_at',{ascending:false}).order('id',{ascending:false}).limit(10);
  if(error)throw new Error('Could not load saved clips.');
  const {advanceStudioMedia}=await import('./studio-media.server');
- for(const row of rows??[]) if(row.status==='processing') await advanceStudioMedia(row.id,context.userId);
+ for(const row of rows??[]) if(['processing','saving'].includes(row.status)) await advanceStudioMedia(row.id,context.userId);
  const {data:fresh,error:readError}=await context.supabase.from('studio_media').select('id,kind,prompt,status,output_path,error,created_at,settings').eq('user_id',context.userId).eq('item_key',data.itemKey).order('created_at',{ascending:false}).order('id',{ascending:false}).limit(10);
  if(readError)throw new Error('Could not refresh clips.');
  const result=[];

@@ -1,3 +1,5 @@
+import { StudioActionPanel } from "@/components/studio/action-panel";
+import { readiness,postingTimeEvidence } from "@/lib/studio-rules";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { Check, Copy, Hash, Lightbulb, Plus, Sparkles, X } from "lucide-react";
@@ -18,8 +20,10 @@ export const Route = createFileRoute("/publish/details")({
 
 function PublishDetails() {
   const navigate = useNavigate();
-  const { draft, updatePost_Draft, socialAccounts } = useApp();
+  const { draft, updatePost_Draft, socialAccounts, projects, posts } = useApp();
   const post = draft.post;
+  const activeProject=projects.find(p=>p.script?.hook===draft.script.hook && p.script?.body===draft.script.body);
+  const ready=readiness({title:post.title,description:post.description,hasVideo:!!activeProject?.videoPath,hasCover:!!activeProject?.thumb,hasCaptions:!!activeProject?.subtitleSrt,hook:draft.script.hook});
   const platformIds = socialAccounts.filter((account) => post.platforms.includes(account.id)).map((account) => account.platform);
   const [tagInput, setTagInput] = useState("");
 
@@ -79,6 +83,8 @@ function PublishDetails() {
         Title, description and hashtags — optimised for search on every platform you selected.
       </p>
 
+      <StudioActionPanel actions={['repurpose','title-cover']} itemKey={`publish:${activeProject?.id??draft.studioId??'active'}`} source={JSON.stringify({script:draft.script,title:post.title,description:post.description})} context="Use only provided script facts. Cover image pixels are not supplied." onApply={v=>updatePost_Draft({title:v.title,description:v.caption,hashtags:v.hashtags,cta:v.cta})} />
+      <section className="mt-4 space-y-2 rounded-2xl bg-card p-4 shadow-card"><h2 className="font-bold">Video readiness checklist</h2>{ready.map(r=><p key={r.label} className="text-sm">{r.passed?'✓':'○'} {r.label}</p>)}<p className="text-xs text-muted-foreground">These checks do not guarantee platform approval or monetization.</p><h3 className="pt-2 text-sm font-bold">Posting-time guidance</h3><p className="text-xs text-muted-foreground">{postingTimeEvidence(posts)}</p></section>
       {/* SEO score */}
       <section className="mt-5 rounded-2xl bg-card p-4 shadow-card">
         <div className="flex items-center gap-4">

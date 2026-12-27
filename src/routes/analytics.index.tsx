@@ -1,4 +1,6 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { StudioActionPanel } from "@/components/studio/action-panel";
+import { postOrigin } from "@/lib/studio-rules";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { BarChart3, ChevronRight, ExternalLink, Pencil, Sparkles } from "lucide-react";
 import { toast } from "sonner";
@@ -19,7 +21,8 @@ const fmt = (n: number) => (n >= 1_000_000 ? `${(n / 1_000_000).toFixed(1)}M` : 
 const emptyStats = { views: 0, likes: 0, comments: 0, shares: 0 };
 
 function Analytics() {
-  const { posts, updatePost } = useApp();
+  const { posts, updatePost,projects,updateDraft } = useApp();
+  const navigate=useNavigate();
   const published = posts.filter((p) => p.status === "published");
   const totals = published.reduce(
     (t, p) => {
@@ -57,6 +60,7 @@ function Analytics() {
         <ChevronRight className="h-5 w-5 shrink-0 text-primary-light" />
       </Link>
 
+      <section className="mt-4 space-y-3 rounded-2xl bg-card p-4 shadow-card" aria-label="Output source comparison"><h2 className="font-bold">Storypop vs manual content</h2><p className="text-xs text-muted-foreground">Source is separate from upload method. Older untagged content stays Unknown; statistics remain creator-entered.</p>{(['storypop','manual','unknown'] as const).map(origin=>{const group=published.filter(p=>postOrigin(p,projects)===origin);const measured=group.filter(p=>p.stats);const views=measured.reduce((sum,p)=>sum+(p.stats?.views??0),0);return <p className="text-sm capitalize" key={origin}>{origin}: {group.length} posts · {measured.length} measured · {measured.length?Math.round(views/measured.length):'—'} average logged views</p>;})}</section>
       <SectionHeader title="Your posts" />
       <p className="-mt-1 mb-3 text-xs text-muted-foreground">Results entered by you, saved across your devices. Automatic platform analytics is not connected.</p>
       {published.length === 0 ? (
@@ -71,7 +75,7 @@ function Analytics() {
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="truncate font-bold text-foreground">{p.title || "Untitled post"}</p>
-                    <p className="text-xs text-muted-foreground">{p.platform} · {p.date} · Manually entered</p>
+                    <p className="text-xs text-muted-foreground">{p.platform} · {p.date} · {postOrigin(p,projects)} content · creator-entered stats</p>
                   </div>
                   <div className="flex shrink-0 gap-1">
                     {p.postUrl && (
@@ -88,6 +92,8 @@ function Analytics() {
                     </div>
                   ))}
                 </div>
+                <label className="mt-3 block text-xs font-semibold">Content source<select aria-label={`Content source for ${p.title}`} value={postOrigin(p,projects)} onChange={e=>updatePost(p.id,{origin:e.target.value as 'storypop'|'manual'|'unknown'})} className="mt-1 w-full rounded-lg border border-border bg-background p-2"><option value="unknown">Unknown</option><option value="storypop">Storypop-generated</option><option value="manual">Manually created</option></select></label>
+                {!!p.stats?.views&&<StudioActionPanel actions={['winner']} itemKey={`winner:${p.id}`} source={JSON.stringify({post:p,script:projects.find(project=>project.id===p.projectId)?.script})} context="User-entered performance, not verified live platform analytics. Make variations without claiming why it performed." onApply={v=>{updateDraft({idea:v.title,script:{hook:v.hook,body:v.body,cta:v.cta}});navigate({to:'/create/script'});}} />}
               </div>
             )
           )}

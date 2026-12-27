@@ -90,6 +90,7 @@ function SchedulePost() {
             platform,
             status: "scheduled" as const,
             projectId: selectedProject.id,
+            origin: selectedProject.origin ?? "unknown",
             delivery: 'manual' as const,
             ...(selectedProject.thumb ? { thumb: selectedProject.thumb } : {}),
           };
