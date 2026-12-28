@@ -69,6 +69,7 @@ export interface CreateDraft {
   scenes: Scene[];
   characterId: string;
   voiceId: string;
+  voiceLanguage?: "English"|"French"|"Spanish"|"German"|"Italian"|"Portuguese";
   styleId: string;
   duration: number;
   ratio: "9:16" | "16:9" | "1:1";

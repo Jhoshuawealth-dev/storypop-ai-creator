@@ -9,6 +9,7 @@ const draftSchema = z.object({
   script: z.object({ hook: z.string(), body: z.string(), cta: z.string() }).partial().default({}),
   scenes: z.array(z.record(z.string(), z.unknown())).max(50).default([]),
   voiceId: z.string().max(100).default(""),
+  voiceLanguage: z.enum(["English","French","Spanish","German","Italian","Portuguese"]).default("English"),
   characterImage: z.string().max(7_500_000).default(""),
   styleId: z.string().max(100).default(""),
   ratio: z.enum(["9:16", "16:9", "1:1"]).default("9:16"),
@@ -22,6 +23,8 @@ export const enqueueGeneration = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => draftSchema.parse(input))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
+    const {speechConfig}=await import("./fal-models");
+    const speechSettings=speechConfig(data.voiceLanguage,data.voiceId);
     const { data: project, error: pErr } = await supabase
       .from("projects")
       .insert({
@@ -78,7 +81,7 @@ export const enqueueGeneration = createServerFn({ method: "POST" })
       // Only trusted app origins may receive provider callbacks; otherwise status polling advances the job.
       const trusted = /^https:\/\/((www\.)?storypop\.cc|storypop-ai\.lovable\.app|id-preview--3b29c3c4-a39b-4d59-b827-90a0b2463348\.lovable\.app)$/;
       const webhookUrl = trusted.test(origin) ? `${origin}/api/public/fal-webhook` : undefined;
-      const request = await submitFal(FAL_MODELS.voice, { prompt: speech, voice: kokoroVoice(data.voiceId), speed: 1 }, webhookUrl);
+      const request = await submitFal(speechSettings.model, { prompt: speech, voice: speechSettings.voice, speed: 1, enable_safety_checker:true }, webhookUrl);
       const { error: uErr } = await supabaseAdmin.from("generation_jobs").update({
         worker_id: `fal:voice:${request.request_id}`,
         claimed_at: new Date().toISOString(),

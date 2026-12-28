@@ -5,7 +5,7 @@
 - [ ] 10–12: title/cover assessments, visual calendar and platform repurpose packs, publishing readiness and evidence-based time guidance
 - [ ] 13–14: winner variations and accurate output-source tagging
 - [ ] Verify all new actions, access rules, tests and build
-- [ ] Full live media tests — requires user-approved paid generation
+- [ ] Full live media tests — user chose no paid testing; held until explicit permission
 - [ ] Selected plan/allowance findings — waiting for permission to end testing unlock
 - [ ] Selected affiliate restriction — waiting for approved websites or permission to remove fetching
 - [ ] Social posting/live metrics — waiting for approved developer apps

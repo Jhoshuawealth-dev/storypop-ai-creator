@@ -47,6 +47,7 @@ export interface Scene {
   description: string;
   voiceover?: string;
   brollPath?: string;
+  brollSeconds?: number;
 }
 
 export interface Voice {

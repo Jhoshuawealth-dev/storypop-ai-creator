@@ -89,7 +89,7 @@ function Editor() {
           <h2 className="font-bold">
             {i + 1}. {scene.title}
           </h2>
-          <MediaPanel itemKey={`${project?.id??'editor'}:${scene.id}`} initialPrompt={scene.description} duration={scene.durationSeconds} onUse={path=>change(scenes.map(s=>s.id===scene.id?{...s,brollPath:path}:s))} />
+          <MediaPanel itemKey={`${project?.id??'editor'}:${scene.id}`} initialPrompt={scene.description} duration={scene.durationSeconds} onUse={(path,seconds)=>change(scenes.map(s=>s.id===scene.id?{...s,brollPath:path,brollSeconds:seconds}:s))} />
           <TextArea
             aria-label={`Scene ${i + 1} direction`}
             className="mt-2"

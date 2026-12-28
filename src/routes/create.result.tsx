@@ -1,5 +1,5 @@
 import {createFileRoute,Link} from '@tanstack/react-router';
-import {useEffect,useState} from 'react';
+import {useEffect,useState,useRef} from 'react';
 import {useServerFn} from '@tanstack/react-start';
 import {useQuery} from '@tanstack/react-query';
 import {CoverPicker} from '@/components/cover-picker';
@@ -12,17 +12,18 @@ import {useApp} from '@/lib/store';
 import {formatDuration,type Scene} from '@/lib/catalog';
 export const Route=createFileRoute('/create/result')({validateSearch:(s:Record<string,unknown>):{project?:string}=>typeof s['project']==='string'?{project:s['project']}:{},head:pageHead('Video Result','Preview your saved cloud video and prepare it for publishing.'),component:VideoResult});
 function VideoResult(){
- const {project:requested}=Route.useSearch();const {projects,addProject,updateProject,isAuthenticated,user,updateDraft}=useApp();const [id,setId]=useState('');
+ const {project:requested}=Route.useSearch();const {projects,addProject,updateProject,isAuthenticated,user,updateDraft}=useApp();const [id,setId]=useState(requested??'');const [ready,setReady]=useState(false);const saved=useRef('');
  const load=useServerFn(getRenderedProject);
- useEffect(()=>{setId(requested??sessionStorage.getItem('storypop:last-project')??'');},[requested]);
- const query=useQuery({queryKey:['rendered-project',user.email,id],queryFn:()=>load({data:{id}}),enabled:isAuthenticated,staleTime:10*60*1000});const video=query.data;
+ useEffect(()=>{setId(requested??sessionStorage.getItem('storypop:last-project')??'');setReady(true);},[requested]);
+ const query=useQuery({queryKey:['rendered-project',user.email,id],queryFn:()=>load({data:{id}}),enabled:isAuthenticated&&ready,staleTime:10*60*1000});const video=query.data;
  const project=projects.find(p=>p.id===video?.id);
  useEffect(()=>{
-  if(!video?.url)return;
+  if(!video?.url||saved.current===video.id)return;
+  saved.current=video.id;
   sessionStorage.setItem('storypop:last-project',video.id);sessionStorage.setItem('storypop:editor-project',video.id);
   const script=video.script&&typeof video.script==='object'&&!Array.isArray(video.script)?video.script:null;
   const parsedScript={hook:typeof script?.['hook']==='string'?script['hook']:'',body:typeof script?.['body']==='string'?script['body']:'',cta:typeof script?.['cta']==='string'?script['cta']:''};
-  const scenes:Scene[]=Array.isArray(video.scenes)?video.scenes.flatMap(s=>s&&typeof s==='object'&&!Array.isArray(s)&&typeof s['id']==='string'?[{id:s['id'],title:String(s['title']??''),description:String(s['description']??''),durationSeconds:Number(s['durationSeconds']??5),...(typeof s['brollPath']==='string'?{brollPath:s['brollPath']}:{}),...(typeof s['voiceover']==='string'?{voiceover:s['voiceover']}: {})}]:[]):[];
+  const scenes:Scene[]=Array.isArray(video.scenes)?video.scenes.flatMap(s=>s&&typeof s==='object'&&!Array.isArray(s)&&typeof s['id']==='string'?[{id:s['id'],title:String(s['title']??''),description:String(s['description']??''),durationSeconds:Number(s['durationSeconds']??5),...(typeof s['brollPath']==='string'?{brollPath:s['brollPath']}:{}),...(typeof s['brollSeconds']==='number'?{brollSeconds:s['brollSeconds']}:{}),...(typeof s['voiceover']==='string'?{voiceover:s['voiceover']}: {})}]:[]):[];
   if(!projects.some(p=>p.id===video.id))addProject({id:video.id,title:video.title,durationSeconds:video.duration,createdAt:video.createdAt,status:'completed',videoPath:video.path,origin:'storypop',script:parsedScript,scenes});
   updateDraft({script:parsedScript,scenes,duration:video.duration});
  },[video,projects,addProject,updateDraft]);

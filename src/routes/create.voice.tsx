@@ -27,7 +27,7 @@ function ChooseVoice() {
   const audio = useRef<HTMLAudioElement | null>(null);
   const startPreview = useServerFn(startVoicePreview);
   const readPreview = useServerFn(getVoicePreview);
-  const list = kokoroVoices.filter((v) => v.gender === gender);
+  const list = (draft.voiceLanguage && draft.voiceLanguage!=="English")?[]:kokoroVoices.filter((v) => v.gender === gender);
   const selectedVoice = draft.voiceId ? kokoroVoice(draft.voiceId) : "";
 
   const preview = async (id: string) => {
@@ -60,6 +60,8 @@ function ChooseVoice() {
       <h1 className="mt-5 font-display text-2xl font-extrabold tracking-tight text-foreground">Choose a voice</h1>
       <p className="mt-1.5 text-[15px] text-muted-foreground">Tap play to hear a real AI voice sample.</p>
 
+      <label className="mt-4 block text-sm font-bold">Narration language<select aria-label="Narration language" value={draft.voiceLanguage??"English"} onChange={e=>updateDraft({voiceLanguage:e.target.value as "English"|"French"|"Spanish"|"Italian"|"Portuguese"})} className="mt-2 w-full rounded-xl border border-border bg-card p-3">{["English","French","Spanish","Italian","Portuguese"].map(l=><option key={l}>{l}</option>)}</select></label>
+      {draft.voiceLanguage && draft.voiceLanguage!=="English" && <p className="mt-3 rounded-xl bg-primary-soft p-3 text-sm text-primary">Uses the verified {draft.voiceLanguage} Kokoro voice during rendering. Translate your script first. Localized voice samples are not generated here.</p>}
       <div className="mt-5 grid grid-cols-2 gap-1 rounded-full bg-muted p-1">
         {(["Male", "Female"] as const).map((g) => (
           <button

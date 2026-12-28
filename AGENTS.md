@@ -19,4 +19,4 @@
 
 - Intelligence workspaces use owner-scoped workspace_entries and creator_brains with authenticated server functions; shared creator-ai.server.ts supplies Brain context and completed structured AI results, so analysis is private and never masquerades as live social data.
 
-- Creator Studio uses owner-private studio_media, studio_results and studio_drafts; only server actions create or transition paid media, with a unique active item key preventing concurrent duplicate submissions. Current composition joins one visual sequence; never claim face tracking, burned captions or multilingual Kokoro audio.
+- Creator Studio uses owner-private studio_media, studio_results and studio_drafts; only server actions create or transition paid media, with a unique active item key preventing concurrent duplicate submissions. Current composition joins one visual sequence; never claim face tracking or burned captions. Kokoro narration uses verified English, French, Spanish, Italian and Portuguese endpoints; German remains text-only.

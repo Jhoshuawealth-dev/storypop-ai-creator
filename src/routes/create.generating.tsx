@@ -56,6 +56,7 @@ function Generating() {
             script: draft.script,
             scenes: draft.scenes as unknown as Record<string, unknown>[],
             voiceId: draft.voiceId,
+            voiceLanguage:draft.voiceLanguage??"English",
             characterImage: characters.find((c) => c.id === draft.characterId)?.image ?? "",
             styleId: draft.styleId,
             ratio: draft.ratio,

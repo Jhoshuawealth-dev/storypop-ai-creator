@@ -44,3 +44,11 @@ export function isFalQueueUrl(raw: string): boolean {
       /^\/(fal-ai\/kokoro|heygen\/avatar-6|fal-ai\/whisper|fal-ai\/workflow-utilities|fal-ai\/ffmpeg-api|minimax\/h3-max-turbo)\/requests\/[a-zA-Z0-9_-]+(\/status|\/cancel)?$/.test(url.pathname);
   } catch { return false; }
 }
+/** Language-specific Kokoro endpoints verified against fal documentation. */
+export function speechConfig(language: string, voiceId: string) {
+  if(language==='English')return {model:FAL_MODELS.voice,voice:kokoroVoice(voiceId)};
+  const localized:Record<string,{model:string;voice:string}>={French:{model:'fal-ai/kokoro/french',voice:'ff_siwis'},Spanish:{model:'fal-ai/kokoro/spanish',voice:'ef_dora'},Italian:{model:'fal-ai/kokoro/italian',voice:'if_sara'},Portuguese:{model:'fal-ai/kokoro/brazilian-portuguese',voice:'pf_dora'}};
+  const config=localized[language];
+  if(!config)throw new Error('This voice language is not supported by the configured Kokoro models. Choose English, French, Spanish, Italian or Portuguese.');
+  return config;
+}

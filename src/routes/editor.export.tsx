@@ -59,7 +59,7 @@ function ExportScreen() {
         </Link>
       </section>
       {project?.videoPath && <MediaPanel kind="resize" itemKey={`${project.id}:resize`} sourcePath={project.videoPath} duration={project.durationSeconds} />}
-      {project?.scenes?.filter(s=>s.brollPath).length && project.scenes.filter(s=>s.brollPath).length>=2 ? <MediaPanel kind="compose" itemKey={`${project.id}:sequence`} paths={project.scenes.flatMap(s=>s.brollPath?[s.brollPath]:[])} durations={project.scenes.filter(s=>s.brollPath).map(s=>Math.min(15,s.durationSeconds))} /> : null}
+      {project?.scenes?.filter(s=>s.brollPath).length && project.scenes.filter(s=>s.brollPath).length>=2 ? <MediaPanel kind="compose" itemKey={`${project.id}:sequence`} paths={project.scenes.flatMap(s=>s.brollPath?[s.brollPath]:[])} durations={project.scenes.filter(s=>s.brollPath).map(s=>s.brollSeconds??Math.min(15,s.durationSeconds))} /> : null}
     </FlowShell>
   );
 }

@@ -163,7 +163,7 @@ function ScenePlanner() {
             <br />
             {activeScene?.durationSeconds}s
           </div>
-          {activeScene && <MediaPanel key={activeScene.id} itemKey={`${renderKey}:${activeScene.id}`} initialPrompt={activeScene.description} duration={activeScene.durationSeconds} ratio={draft.ratio} onUse={path=>{updateDraft({scenes:draft.scenes.map(s=>s.id===activeScene.id?{...s,brollPath:path}:s)});toast.success("B-roll attached to scene");}} />}
+          {activeScene && <MediaPanel key={activeScene.id} itemKey={`${renderKey}:${activeScene.id}`} initialPrompt={activeScene.description} duration={activeScene.durationSeconds} ratio={draft.ratio} onUse={(path,seconds)=>{updateDraft({scenes:draft.scenes.map(s=>s.id===activeScene.id?{...s,brollPath:path,brollSeconds:seconds}:s)});toast.success("B-roll attached to scene");}} />}
           <h3 className="font-bold">Voiceover</h3>
           <p className="whitespace-pre-wrap text-sm">
             {activeScene?.voiceover || "No dialogue assigned."}
@@ -188,7 +188,7 @@ function ScenePlanner() {
         <Plus className="h-4 w-4" /> Add Scene
       </button>
 
-      {scenes.filter(s=>s.brollPath).length>=2 && <MediaPanel kind="compose" itemKey={`${renderKey}:sequence`} paths={scenes.flatMap(s=>s.brollPath?[s.brollPath]:[])} durations={scenes.filter(s=>s.brollPath).map(s=>Math.min(15,Math.max(2,s.durationSeconds)))} />}
+      {scenes.filter(s=>s.brollPath).length>=2 && <MediaPanel kind="compose" itemKey={`${renderKey}:sequence`} paths={scenes.flatMap(s=>s.brollPath?[s.brollPath]:[])} durations={scenes.filter(s=>s.brollPath).map(s=>s.brollSeconds??Math.min(15,Math.max(2,s.durationSeconds)))} />}
       <Button
         size="lg"
         fullWidth
