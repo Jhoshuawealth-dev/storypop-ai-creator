@@ -1,3 +1,4 @@
+import { SavedClip } from "@/components/studio/saved-clip";
 import { MediaPanel } from "@/components/studio/media-panel";
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -163,6 +164,7 @@ function ScenePlanner() {
             <br />
             {activeScene?.durationSeconds}s
           </div>
+          {activeScene?.brollPath && <SavedClip path={activeScene.brollPath} />}
           {activeScene && <MediaPanel key={activeScene.id} itemKey={`${renderKey}:${activeScene.id}`} initialPrompt={activeScene.description} duration={activeScene.durationSeconds} ratio={draft.ratio} onUse={(path,seconds)=>{updateDraft({scenes:draft.scenes.map(s=>s.id===activeScene.id?{...s,brollPath:path,brollSeconds:seconds}:s)});toast.success("B-roll attached to scene");}} />}
           <h3 className="font-bold">Voiceover</h3>
           <p className="whitespace-pre-wrap text-sm">

@@ -10,6 +10,7 @@ export interface ClipResult {
   title: string;
   score: number;
   quote?: string;
+  cues?: {start:number;end:number;text:string}[];
 }
 
 /** Gives the signed-in user a one-time upload slot for a long source video. */

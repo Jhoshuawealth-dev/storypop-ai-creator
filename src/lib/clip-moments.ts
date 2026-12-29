@@ -27,7 +27,7 @@ export function normalizeMoments(raw: Moment[], duration: number, clipLength: nu
       if (end - start > max) end = start + max;
       if (end - start < min) end = Math.min(duration, start + clipLength);
       if (end - start < min) start = Math.max(0, end - clipLength);
-      return { ...m, start: Math.round(start * 10) / 10, end: Math.round(end * 10) / 10, score: Math.max(0, Math.min(100, Math.round(m.score))) };
+      return { ...m, start: Math.round(start * 10) / 10, end: Math.round(end * 10) / 10, score: Math.max(0, Math.min(99, Math.round(m.score))) };
     })
     .filter((m) => m.end - m.start >= Math.min(min, duration))
     .sort((a, b) => b.score - a.score);

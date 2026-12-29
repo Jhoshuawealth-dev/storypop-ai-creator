@@ -1,3 +1,4 @@
+import { SavedClip } from "@/components/studio/saved-clip";
 import { MediaPanel } from "@/components/studio/media-panel";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
@@ -89,6 +90,7 @@ function Editor() {
           <h2 className="font-bold">
             {i + 1}. {scene.title}
           </h2>
+          {scene.brollPath && <SavedClip path={scene.brollPath} />}
           <MediaPanel itemKey={`${project?.id??'editor'}:${scene.id}`} initialPrompt={scene.description} duration={scene.durationSeconds} onUse={(path,seconds)=>change(scenes.map(s=>s.id===scene.id?{...s,brollPath:path,brollSeconds:seconds}:s))} />
           <TextArea
             aria-label={`Scene ${i + 1} direction`}

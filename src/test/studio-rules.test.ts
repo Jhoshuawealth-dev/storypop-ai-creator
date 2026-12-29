@@ -1,6 +1,6 @@
 import {describe,it,expect} from 'vitest';
-import {brollInput,ownedMediaPath,ratios,srtFromCues,estimatedCues,postOrigin,readiness,postingTimeEvidence,studioResultSchema} from '../lib/studio-rules';
-import {isFalQueueUrl} from '../lib/fal-models';
+import {brollInput,ownedMediaPath,ratios,srtFromCues,estimatedCues,postOrigin,readiness,postingTimeEvidence,studioResultSchema,transcriptCues,validateStudioVariants} from '../lib/studio-rules';
+import {isFalQueueUrl,speechConfig} from '../lib/fal-models';
 import type {Project,ScheduledPost} from '../lib/catalog';
 const post:ScheduledPost={id:'post',title:'Video',date:'2026-12-25',time:'10:00',platform:'YouTube',status:'published'};
 const project:Project={id:'project',title:'Video',durationSeconds:30,createdAt:'2026-12-25',status:'completed',origin:'storypop'};
@@ -26,4 +26,17 @@ describe('Honest publishing and measurement',()=>{
  it('does not invent a best posting time from missing performance data',()=>expect(postingTimeEvidence([post])).toContain('No best time is known yet'));
  it('only compares measured and repeated time slots',()=>{const rows=Array.from({length:5},(_,i)=>({...post,id:String(i),time:i<3?'10:30':'18:00',stats:{views:i<3?100:500,likes:1,comments:0,shares:0}}));expect(postingTimeEvidence(rows)).toContain('18:00 (2 posts)');});
  it('rejects virality guarantees disguised as a score of 100',()=>expect(studioResultSchema.safeParse({title:'Quality',summary:'Estimate',score:100,checks:[],variants:[]}).success).toBe(false));
+});
+
+describe('Localized narration and structured variants',()=>{
+ it('selects supported localized Kokoro models',()=>{expect(speechConfig('Spanish','david')).toEqual({model:'fal-ai/kokoro/spanish',voice:'ef_dora'});expect(speechConfig('French','sarah').voice).toBe('ff_siwis');expect(speechConfig('Italian','john').voice).toBe('if_sara');expect(speechConfig('Portuguese','ava').voice).toBe('pf_dora');});
+ it('does not silently narrate German as English',()=>expect(()=>speechConfig('German','david')).toThrow('not supported'));
+ it('preserves the selected English voice',()=>expect(speechConfig('English','david').voice).toBe('am_adam'));
+ it('uses clip-relative transcript timing and drops outside segments',()=>expect(transcriptCues([{start:4,end:6,text:'a'},{start:6,end:9,text:'b'},{start:10,end:12,text:'c'}],5,10)).toEqual([{start:0,end:1,text:'a'},{start:1,end:4,text:'b'}]));
+ const variant={label:'A',title:'title',hook:'hook',body:'body',cta:'cta',caption:'',hashtags:[],cover:''};
+ const base={title:'Options',summary:'',score:null,checks:[],variants:[variant]};
+ it('requires exactly three hooks',()=>{expect(()=>validateStudioVariants('hooks',base)).toThrow();expect(validateStudioVariants('hooks',{...base,variants:[variant,variant,variant]}).variants).toHaveLength(3);});
+ it('requires exactly four platform packs',()=>{expect(()=>validateStudioVariants('repurpose',base)).toThrow();expect(validateStudioVariants('repurpose',{...base,variants:[variant,variant,variant,variant]}).variants).toHaveLength(4);});
+ it('requires one translation',()=>expect(validateStudioVariants('translate',base).variants).toHaveLength(1));
+ it('does not accept winner scripts shorter than thirty seconds',()=>expect(()=>validateStudioVariants('winner',{...base,variants:[variant,variant,variant]})).toThrow('thirty seconds'));
 });

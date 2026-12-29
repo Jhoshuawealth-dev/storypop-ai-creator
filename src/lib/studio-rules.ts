@@ -37,3 +37,13 @@ export function postingTimeEvidence(posts: ScheduledPost[]) {
   const best=[...slots].filter(([,v])=>v.count>=2).sort((a,b)=>b[1].sum/b[1].count-a[1].sum/a[1].count)[0];
   return best?`Your highest average logged views occurred around ${best[0]}:00 (${best[1].count} posts). Small sample; test again in the same timezone. This is not a prediction.`:'More repeated time slots are needed. Log at least two posts in a slot before comparing it.';
 }
+
+export function transcriptCues(chunks:Cue[],start:number,end:number):Cue[]{
+ return chunks.filter(c=>c.end>start&&c.start<end).map(c=>({start:Math.max(0,c.start-start),end:Math.min(end-start,c.end-start),text:c.text})).filter(c=>c.end>c.start);
+}
+export function validateStudioVariants(action:typeof studioActions[number],result:StudioResult){
+ const count=action==='translate'?1:action==='repurpose'?4:action==='clip-score'?null:3;
+ if(count!==null&&result.variants.length!==count)throw new Error(`Expected ${count} options.`);
+ if(action==='winner'&&result.variants.some(v=>[v.hook,v.body,v.cta].join(' ').trim().split(/\s+/).length<75))throw new Error('Each winner script must be at least thirty seconds.');
+ return result;
+}

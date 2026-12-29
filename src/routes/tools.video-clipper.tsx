@@ -111,7 +111,7 @@ function VideoClipper() {
       <div className="mx-auto max-w-4xl space-y-5 py-4">
         <div>
           <h1 className="font-display text-2xl font-extrabold text-foreground">Video Clipper</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Upload a long video, podcast or interview. AI finds the most engaging moments and turns them into short clips with captions.</p>
+          <p className="mt-1 text-sm text-muted-foreground">Upload a long video, podcast or interview. AI finds the most engaging moments and turns them into short clips with editable timed subtitles.</p>
         </div>
 
         {!jobId && (
@@ -151,7 +151,7 @@ function VideoClipper() {
               </div>
               <label className="flex items-center gap-2 text-sm font-semibold text-foreground">
                 <input type="checkbox" checked={captions} onChange={(e) => setCaptions(e.target.checked)} className="accent-primary" />
-                Add captions
+                Prepare timed subtitles (separate SRT)
               </label>
               <Button fullWidth onClick={start} disabled={busy || !file}>
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Scissors className="h-4 w-4" />}
@@ -204,7 +204,7 @@ function VideoClipper() {
                     {c.quote && <p className="line-clamp-2 text-xs italic text-muted-foreground">“{c.quote}”</p>}
                     <StudioActionPanel actions={['clip-score','headlines']} itemKey={c.path} source={`${c.title}. ${c.quote??''}`} context="Assess only the supplied excerpt; you have not watched the full clip." />
                     <MediaPanel kind="resize" itemKey={`${c.path}:resize`} sourcePath={c.path} duration={c.end-c.start} />
-                    <SubtitleStudio source={c.quote??c.title} duration={c.end-c.start} videoUrl={c.videoUrl} itemKey={c.path} />
+                    <SubtitleStudio source={c.quote??c.title} duration={c.end-c.start} videoUrl={c.videoUrl} itemKey={c.path} {...(c.cues?{initialCues:c.cues}:{})} />
                     <ClipPublish title={c.title || `Clip ${i + 1}`} quote={c.quote ?? ""} videoUrl={c.videoUrl ?? null} />
                     <div className="flex gap-2">
                       {c.videoUrl && (
