@@ -70,6 +70,45 @@ export type Database = {
         }
         Relationships: []
       }
+      creation_drafts: {
+        Row: {
+          created_at: string
+          draft: NonNullable<Json>
+          id: string
+          status: string
+          step: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          draft?: NonNullable<Json>
+          id: string
+          status?: string
+          step?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          draft?: NonNullable<Json>
+          id?: string
+          status?: string
+          step?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "creation_drafts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       creator_brains: {
         Row: {
           audience: string
@@ -586,6 +625,15 @@ export type Database = {
           isOneToOne: false
           isSetofReturn: true
         }
+      }
+      save_creation_draft: {
+        Args: {
+          draft_id: string
+          payload: Json
+          resume_step: string
+          saved_at: string
+        }
+        Returns: undefined
       }
       sync_user_library: { Args: { operations?: Json }; Returns: Json }
     }

@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { formatDuration } from "@/lib/catalog";
 import { Thumb } from "@/components/ui/avatar";
 import { useApp } from "@/lib/store";
+import {DraftHistory} from '@/components/studio/draft-history';
 
 export const Route = createFileRoute("/projects/")({
   head: pageHead("Projects", "All your AI-generated UGC video projects."),
@@ -49,6 +50,7 @@ function Projects() {
           : "Every video you've started or finished."}
       </p>
 
+      {tab!=='Completed'&&<DraftHistory />}
       {visible.length === 0 ? (
         <EmptyState
           icon={Clapperboard}

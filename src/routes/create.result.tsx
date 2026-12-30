@@ -12,9 +12,9 @@ import {useApp} from '@/lib/store';
 import {formatDuration,type Scene} from '@/lib/catalog';
 export const Route=createFileRoute('/create/result')({validateSearch:(s:Record<string,unknown>):{project?:string}=>typeof s['project']==='string'?{project:s['project']}:{},head:pageHead('Video Result','Preview your saved cloud video and prepare it for publishing.'),component:VideoResult});
 function VideoResult(){
- const {project:requested}=Route.useSearch();const {projects,addProject,updateProject,isAuthenticated,user,updateDraft,syncStatus}=useApp();const [id,setId]=useState(requested??'');const [ready,setReady]=useState(false);const saved=useRef('');
+ const {project:requested}=Route.useSearch();const {draft,projects,addProject,updateProject,isAuthenticated,user,updateDraft,syncStatus}=useApp();const [id,setId]=useState(requested??'');const [ready,setReady]=useState(false);const saved=useRef('');
  const load=useServerFn(getRenderedProject);
- useEffect(()=>{setId(requested??sessionStorage.getItem('storypop:last-project')??'');setReady(true);},[requested]);
+ useEffect(()=>{setId(requested??draft.projectId??sessionStorage.getItem('storypop:last-project')??'');setReady(true);},[requested,draft.projectId]);
  const query=useQuery({queryKey:['rendered-project',user.email,id],queryFn:()=>load({data:{id}}),enabled:isAuthenticated&&ready,staleTime:10*60*1000});const video=query.data;
  const project=projects.find(p=>p.id===video?.id);
  useEffect(()=>{

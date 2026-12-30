@@ -22,6 +22,8 @@ import {
 } from "./catalog";
 import { toast } from 'sonner';
 import { LibrarySync, emptyLibrary, parseLibrary, type Collection, type LibraryOperation, type SyncStatus } from './library-sync';
+import { useLocation } from '@tanstack/react-router';
+import { hasDraftContent, resumeStep } from './draft-history';
 
 const STATE_KEY = "storypop:state:v1";
 
@@ -56,6 +58,10 @@ export interface PostMeta {
 
 export interface CreateDraft {
   studioId?: string;
+  generationJobId?: string;
+  projectId?: string;
+  hookPresenter?: 'Male'|'Female';
+  automaticHookPreviews?: boolean;
   idea: string;
   topic?: string;
   mode?: "idea" | "product" | "template";
@@ -208,6 +214,8 @@ interface AppState extends PersistedState {
   updateDraft: (patch: Partial<CreateDraft>) => void;
   updatePost_Draft: (patch: Partial<PostMeta>) => void;
   resetDraft: () => void;
+  resumeDraft: (saved: CreateDraft) => void;
+  draftSaveStatus: 'loading' | 'saving' | 'saved' | 'error';
   minutesTotal: number;
   minutesUsed: number;
   planName: string;
@@ -220,6 +228,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [hydrated, setHydrated] = useState(false);
   const [draft, setDraft] = useState<CreateDraft>(defaultDraft);
   const [draftOwner, setDraftOwner] = useState<string | null>(null);
+  const pathname = useLocation({select: location => location.pathname});
+  const lastStep = useRef<string>('/create/idea');
+  const [draftSaveStatus,setDraftSaveStatus] = useState<'loading'|'saving'|'saved'|'error'>('loading');
+  const saveQueue = useRef<Promise<void>>(Promise.resolve());
   useEffect(() => {
     let stopped = false; let identity: string | null = null; let unsubscribe: (()=>void) | undefined;
     void import("@/integrations/supabase/client").then(({supabase})=>{
@@ -227,14 +239,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const {data}=supabase.auth.onAuthStateChange((event,session)=>{
         if(!['INITIAL_SESSION','SIGNED_IN','SIGNED_OUT'].includes(event))return;
         const id=session?.user.id??null;if(id===identity&&event!=='INITIAL_SESSION')return;
-        identity=id;setDraftOwner(null);
+        identity=id;setDraftOwner(null);setDraftSaveStatus('loading');
         if(!id){setDraft(defaultDraft);return;}
         setTimeout(()=>void (async()=>{
           const {data:row,error}=await supabase.from('studio_drafts').select('draft').eq('user_id',id).maybeSingle();
           if(stopped||identity!==id)return;
           if(error){toast.error('Could not restore your active draft. Retry signing in before editing.');return;}
           const saved=row?.draft && typeof row.draft==='object'&&!Array.isArray(row.draft)?row.draft as unknown as Partial<CreateDraft>:{};
-          setDraft({...defaultDraft,...saved,post:{...emptyPost,...saved.post},studioId:saved.studioId??crypto.randomUUID()});setDraftOwner(id);
+          setDraft({...defaultDraft,...saved,post:{...emptyPost,...saved.post},studioId:saved.studioId??crypto.randomUUID()});setDraftOwner(id);setDraftSaveStatus('saved');
         })(),0);
       });unsubscribe=()=>data.subscription.unsubscribe();
     });
@@ -242,15 +254,32 @@ export function AppProvider({ children }: { children: ReactNode }) {
   },[]);
   useEffect(()=>{
     if(!draftOwner)return;
-    let stopped=false;
-    const timer=setTimeout(()=>void import("@/integrations/supabase/client").then(async({supabase})=>{
-      const {data:session}=await supabase.auth.getSession();
-      if(stopped||session.session?.user.id!==draftOwner)return;
-      const {error}=await supabase.from('studio_drafts').upsert({user_id:draftOwner,draft:JSON.parse(JSON.stringify(draft)),updated_at:new Date().toISOString()});
-      if(error&&!stopped)toast.error('Your active draft could not be saved. Keep this page open and retry.');
-    }),700);
-    return ()=>{stopped=true;clearTimeout(timer);};
-  },[draft,draftOwner]);
+    if(pathname.startsWith('/create/') && pathname!=='/create/')lastStep.current=resumeStep(pathname);
+    const step=lastStep.current;
+    const savedAt=new Date().toISOString();
+    let queued=false;
+    const save=()=>{
+      if(queued)return;queued=true;
+      setDraftSaveStatus('saving');
+      saveQueue.current=saveQueue.current.catch(()=>{}).then(async()=>{
+        const {supabase}=await import('@/integrations/supabase/client');
+        const {data:session}=await supabase.auth.getSession();
+        if(session.session?.user.id!==draftOwner)return;
+        const payload=JSON.parse(JSON.stringify(draft));
+        if(draft.studioId && hasDraftContent(draft)){
+          const {error}=await supabase.rpc('save_creation_draft',{draft_id:draft.studioId,payload,resume_step:step,saved_at:savedAt});
+          if(error)throw error;
+        }
+        const {error}=await supabase.from('studio_drafts').upsert({user_id:draftOwner,draft:payload,updated_at:savedAt});
+        if(error)throw error;
+        setDraftSaveStatus('saved');
+      }).catch(()=>{setDraftSaveStatus('error');toast.error('Draft could not be saved. Keep this page open and retry.');});
+    };
+    const timer=setTimeout(save,700);
+    const flush=()=>save();
+    window.addEventListener('pagehide',flush);
+    return ()=>{clearTimeout(timer);window.removeEventListener('pagehide',flush);save();};
+  },[draft,draftOwner,pathname]);
   const librarySync = useRef<LibrarySync | null>(null);
   const profileIdentity = useRef<string | null>(null);
   const [syncStatus, setSyncStatus] = useState<SyncStatus>('signed-out');
@@ -560,6 +589,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const resetDraft = useCallback(() => setDraft({ ...defaultDraft, studioId: crypto.randomUUID(), post: { ...emptyPost } }), []);
+  const resumeDraft = useCallback((saved: CreateDraft) => setDraft({...defaultDraft,...saved,post:{...emptyPost,...saved.post}}),[]);
 
   const planName = state.subscription.planId
     ? (plans.find((p) => p.id === state.subscription.planId)?.name ?? "Free")
@@ -596,6 +626,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       updateDraft,
       updatePost_Draft,
       resetDraft,
+      resumeDraft,
+      draftSaveStatus,
       minutesTotal: state.subscription.minutesTotalSeconds,
       minutesUsed: state.subscription.minutesUsedSeconds,
       planName,
@@ -631,6 +663,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       updateDraft,
       updatePost_Draft,
       resetDraft,
+      resumeDraft,
+      draftSaveStatus,
     ]
   );
 

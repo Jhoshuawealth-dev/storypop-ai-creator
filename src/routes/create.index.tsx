@@ -7,6 +7,7 @@ import { Send } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, Input, SelectField, TextArea } from "@/components/ui/input";
+import {DraftHistory} from '@/components/studio/draft-history';
 
 export const Route = createFileRoute("/create/")({
   head: pageHead("Create Video", "Start a new AI-powered video."),
@@ -28,7 +29,7 @@ const options = [
 ] as const;
 
 function CreateStart() {
-  const { preferences, hydrated } = useApp();
+  const { preferences, hydrated, resetDraft } = useApp();
   if (!hydrated) return <AppShell title="Create Video" subtitle="Step 1 of 7"><div className="pt-6" /></AppShell>;
   if (!preferences["pub.time"]) return <AppShell title="Create Video" subtitle="Step 1 of 7"><PublishingDefaultsPopup /></AppShell>;
   return (
@@ -48,6 +49,7 @@ function CreateStart() {
             key={i}
             to={o.to}
             search={"search" in o ? o.search : {}}
+            onClick={()=>{if(o.to==='/create/idea')resetDraft();}}
             className={
               "featured" in o && o.featured
                 ? "flex items-center gap-4 rounded-3xl bg-primary-deep p-5 text-primary-foreground shadow-fab transition-transform active:scale-[0.98]"
@@ -79,6 +81,7 @@ function CreateStart() {
         ))}
       </div>
 
+      <DraftHistory />
       <div className="mt-7 rounded-2xl border-2 border-dashed border-primary-light bg-primary-soft/60 p-4">
         <p className="text-sm font-bold text-secondary-foreground">Your creation journey</p>
         <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
