@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX studio_media_hook_cache ON public.studio_media(user_id,item_key) WHERE kind='hook';

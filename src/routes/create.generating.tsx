@@ -30,7 +30,7 @@ type JobState = {
 
 function Generating() {
   const navigate = useNavigate();
-  const { draft, characters, updateDraft } = useApp();
+  const { draft, characters, updateDraft, draftSaveStatus } = useApp();
   const enqueue = useServerFn(enqueueGeneration);
   const fetchJob = useServerFn(getGenerationJob);
   const [jobId, setJobId] = useState<string | null>(null);
@@ -41,7 +41,7 @@ function Generating() {
 
   // Queue the job once (or resume a job already in progress).
   useEffect(() => {
-    if (started.current) return;
+    if (started.current || draftSaveStatus==='loading') return;
     started.current = true;
     (async () => {
       const { data } = await supabase.auth.getSession();
@@ -71,7 +71,7 @@ function Generating() {
         setError(e instanceof Error ? e.message : "Could not start generation.");
       }
     })();
-  }, [draft, characters, enqueue, updateDraft]);
+  }, [draft, characters, enqueue, updateDraft, draftSaveStatus]);
 
   // Poll job status.
   useEffect(() => {

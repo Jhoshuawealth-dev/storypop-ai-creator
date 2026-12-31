@@ -246,6 +246,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           if(stopped||identity!==id)return;
           if(error){toast.error('Could not restore your active draft. Retry signing in before editing.');return;}
           const saved=row?.draft && typeof row.draft==='object'&&!Array.isArray(row.draft)?row.draft as unknown as Partial<CreateDraft>:{};
+          if(saved.studioId){const history=await supabase.from('creation_drafts').select('step').eq('id',saved.studioId).eq('user_id',id).maybeSingle();if(stopped||identity!==id)return;if(history.data)lastStep.current=resumeStep(history.data.step);}
           setDraft({...defaultDraft,...saved,post:{...emptyPost,...saved.post},studioId:saved.studioId??crypto.randomUUID()});setDraftOwner(id);setDraftSaveStatus('saved');
         })(),0);
       });unsubscribe=()=>data.subscription.unsubscribe();

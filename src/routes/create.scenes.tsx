@@ -15,6 +15,8 @@ import { ProgressBar } from "@/components/ui/progress-ring";
 import { pageHead } from "@/lib/seo";
 import { useApp } from "@/lib/store";
 import { formatDuration } from "@/lib/catalog";
+import {HookPreviews} from '@/components/studio/hook-previews';
+import {hookPreviewEstimate} from '@/lib/hook-preview-rules';
 
 export const Route = createFileRoute("/create/scenes")({
   head: pageHead("Scene Planner", "Plan and arrange the scenes of your video."),
@@ -28,6 +30,7 @@ function ScenePlanner() {
   const [preview, setPreview] = useState<string | null>(null);
   const renderKey = draft.studioId ?? "active-draft";
   const activeScene = scenes.find((s) => s.id === preview);
+  const hookScene=scenes.find(s=>/hook/i.test(s.title))??scenes[0];
   const rewrite = useServerFn(regenerateScene);
   const mutation = useMutation({
     mutationFn: rewrite,
@@ -83,6 +86,8 @@ function ScenePlanner() {
         </h1>
         <span className="text-sm font-bold text-primary">{formatDuration(total)} total</span>
       </div>
+
+      <label className="mt-4 flex items-start gap-2 rounded-xl bg-primary-soft p-3 text-xs text-primary"><input type="checkbox" className="mt-0.5 accent-primary" checked={draft.automaticHookPreviews!==false} onChange={e=>updateDraft({automaticHookPreviews:e.target.checked})}/>Automatically create Male &amp; Female talking previews when I open the Hook scene. Estimated pair: ${hookPreviewEstimate(draft.script.hook).toFixed(2)}. Uses fal.ai funds; unchanged hooks reuse saved videos.</label>
 
       <div className="mt-5 space-y-3">
         {scenes.map((scene, i) => (
@@ -157,13 +162,13 @@ function ScenePlanner() {
         <DialogContent className="max-h-[85vh] overflow-y-auto rounded-2xl">
           <DialogTitle>{activeScene?.title} — scene preview</DialogTitle>
           <DialogDescription>
-            Review your scene direction below, then generate real B-roll footage to play. A script alone has no rendered video.
+            {activeScene?.id===hookScene?.id?'Review two talking-presenter videos speaking your hook. New hook previews use fal.ai funds automatically when enabled.':'Review your scene direction below, then generate B-roll footage to play.'}
           </DialogDescription>
-          <div className="grid aspect-video place-items-center rounded-xl border-2 border-dashed border-primary-light bg-primary-soft p-5 text-center font-bold text-primary">
+          {activeScene?.id===hookScene?.id?<HookPreviews key={draft.script.hook} hook={draft.script.hook}/>:<div className="grid aspect-video place-items-center rounded-xl border-2 border-dashed border-primary-light bg-primary-soft p-5 text-center font-bold text-primary">
             {activeScene?.title}
             <br />
             {activeScene?.durationSeconds}s
-          </div>
+          </div>}
           {activeScene?.brollPath && <SavedClip path={activeScene.brollPath} />}
           {activeScene && <MediaPanel key={activeScene.id} itemKey={`${renderKey}:${activeScene.id}`} initialPrompt={activeScene.description} duration={activeScene.durationSeconds} ratio={draft.ratio} onUse={(path,seconds)=>{updateDraft({scenes:draft.scenes.map(s=>s.id===activeScene.id?{...s,brollPath:path,brollSeconds:seconds}:s)});toast.success("B-roll attached to scene");}} />}
           <h3 className="font-bold">Voiceover</h3>
