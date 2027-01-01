@@ -5,6 +5,13 @@ import { TopBar } from "./top-bar";
 import { WorkspaceNav } from "./workspace-nav";
 import { Button } from "@/components/ui/button";
 import { useApp } from '@/lib/store';
+import {useLocation} from '@tanstack/react-router';
+
+function DraftStatus(){
+ const path=useLocation({select:location=>location.pathname});const {isAuthenticated,draftSaveStatus,retryDraftSave}=useApp();
+ if(!isAuthenticated||!path.startsWith('/create/'))return null;
+ return <div role="status" className="flex items-center justify-between gap-2 border-b border-border bg-primary-soft px-5 py-2 text-xs text-primary"><span>{draftSaveStatus==='saved'?'Draft saved to your account':draftSaveStatus==='error'?'Draft not saved — keep this page open':draftSaveStatus==='loading'?'Restoring your draft…':'Saving draft — wait before closing…'}</span>{draftSaveStatus==='error'&&<Button size="sm" variant="outline" onClick={retryDraftSave}>Retry draft save</Button>}</div>;
+}
 
 function LibraryStatus() {
   const { syncStatus, retrySync } = useApp();
@@ -88,6 +95,7 @@ export function FlowShell({
     <div className="mx-auto flex min-h-dvh w-full max-w-xl flex-col bg-background">
       {title ? <TopBar title={title} showBack={showBack} backTo={backTo} right={right} /> : null}
       <LibraryStatus />
+      <DraftStatus />
       <main className={cn("flex-1 animate-screen-in px-5 pb-10", className)}>{children}</main>
     </div>
   );

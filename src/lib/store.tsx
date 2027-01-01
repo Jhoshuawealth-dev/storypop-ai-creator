@@ -216,6 +216,7 @@ interface AppState extends PersistedState {
   resetDraft: () => void;
   resumeDraft: (saved: CreateDraft) => void;
   draftSaveStatus: 'loading' | 'saving' | 'saved' | 'error';
+  retryDraftSave: () => void;
   minutesTotal: number;
   minutesUsed: number;
   planName: string;
@@ -232,6 +233,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const lastStep = useRef<string>('/create/idea');
   const [draftSaveStatus,setDraftSaveStatus] = useState<'loading'|'saving'|'saved'|'error'>('loading');
   const saveQueue = useRef<Promise<void>>(Promise.resolve());
+  const latestSave = useRef(0);
+  const [draftSaveAttempt,setDraftSaveAttempt]=useState(0);
+  const retryDraftSave=useCallback(()=>setDraftSaveAttempt(n=>n+1),[]);
   useEffect(() => {
     let stopped = false; let identity: string | null = null; let unsubscribe: (()=>void) | undefined;
     void import("@/integrations/supabase/client").then(({supabase})=>{
@@ -255,6 +259,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   },[]);
   useEffect(()=>{
     if(!draftOwner)return;
+    const revision=++latestSave.current;
+    setDraftSaveStatus('saving');
     if(pathname.startsWith('/create/') && pathname!=='/create/')lastStep.current=resumeStep(pathname);
     const step=lastStep.current;
     const savedAt=new Date().toISOString();
@@ -273,14 +279,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
         }
         const {error}=await supabase.from('studio_drafts').upsert({user_id:draftOwner,draft:payload,updated_at:savedAt});
         if(error)throw error;
-        setDraftSaveStatus('saved');
-      }).catch(()=>{setDraftSaveStatus('error');toast.error('Draft could not be saved. Keep this page open and retry.');});
+        if(latestSave.current===revision)setDraftSaveStatus('saved');
+      }).catch(()=>{if(latestSave.current===revision){setDraftSaveStatus('error');toast.error('Draft could not be saved. Keep this page open and retry.');}});
     };
     const timer=setTimeout(save,700);
     const flush=()=>save();
     window.addEventListener('pagehide',flush);
     return ()=>{clearTimeout(timer);window.removeEventListener('pagehide',flush);save();};
-  },[draft,draftOwner,pathname]);
+  },[draft,draftOwner,pathname,draftSaveAttempt]);
   const librarySync = useRef<LibrarySync | null>(null);
   const profileIdentity = useRef<string | null>(null);
   const [syncStatus, setSyncStatus] = useState<SyncStatus>('signed-out');
@@ -629,6 +635,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       resetDraft,
       resumeDraft,
       draftSaveStatus,
+      retryDraftSave,
       minutesTotal: state.subscription.minutesTotalSeconds,
       minutesUsed: state.subscription.minutesUsedSeconds,
       planName,
@@ -666,6 +673,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       resetDraft,
       resumeDraft,
       draftSaveStatus,
+      retryDraftSave,
     ]
   );
 

@@ -1,7 +1,7 @@
 # Roadmap
-- [ ] Save separate resumable creation drafts and show history in Create Video and Projects
-- [ ] Automatic paid Male/Female hook previews with unchanged-hook caching and visible costs
-- [ ] Verify draft resume, preview orchestration and build without submitting paid tests
+- [x] Save separate resumable creation drafts and show history in Create Video and Projects; verified editing, switching and reload
+- [x] Automatic paid Male/Female hook previews with unchanged-hook caching, original synthetic portraits, visible costs and pause controls
+- [x] Verify draft resume, preview orchestration and desktop/mobile controls without submitting paid fal.ai tests
 - [x] 1–4 (connected): persistent real video previews, private per-scene fal.ai B-roll, three hooks, saved brand/presenter reuse
 - [x] 5 (connected; paid voice tests held): low-resolution draft B-roll previews and editable script translations and verified English/French/Spanish/Italian/Portuguese Kokoro model selection
 - [x] 6–9 (connected): explained clip quality scores, headlines/caption styles/SRT, actual ratio exports, transcript cuts and B-roll sequence exports

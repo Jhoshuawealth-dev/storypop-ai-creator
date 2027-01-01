@@ -5,7 +5,7 @@ import {toast} from 'sonner';
 import malePortrait from '@/assets/male-presenter.jpg?inline';
 import femalePortrait from '@/assets/female-presenter.jpg?inline';
 import {startHookPreview,loadHookPreviews} from '@/lib/hook-preview.functions';
-import {hookInput,hookPreviewEstimate} from '@/lib/hook-preview-rules';
+import {hookInput,hookPreviewEstimate,missingHookPresenters} from '@/lib/hook-preview-rules';
 import {useApp} from '@/lib/store';
 import {VideoPreviewPlayer} from '@/components/ui/video-player';
 import {Button} from '@/components/ui/button';
@@ -17,7 +17,7 @@ export function HookPreviews({hook}:{hook:string}){
  const enabled=draft.automaticHookPreviews!==false;
  useEffect(()=>{
   if(!enabled||!query.isSuccess||!isAuthenticated||!valid.success)return;
-  for(const gender of ['Male','Female'] as const){const attempt=`${hook}:${gender}`;if(attempts.current.has(attempt)||query.data.some(r=>r.gender===gender))continue;attempts.current.add(attempt);mutation.mutate({data:{hook,gender,retry:false}});}
+  for(const gender of missingHookPresenters(query.data,enabled)){const attempt=`${hook}:${gender}`;if(attempts.current.has(attempt))continue;attempts.current.add(attempt);mutation.mutate({data:{hook,gender,retry:false}});}
  },[enabled,query.isSuccess,query.data,isAuthenticated,hook,valid.success,mutation.mutate]);
  const choose=(gender:'Male'|'Female')=>{
   const style=`Storypop hook presenter — ${gender}`;let character=characters.find(c=>c.style===style);
